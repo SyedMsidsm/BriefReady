@@ -110,5 +110,6 @@ export interface Sent {
 
 /** The part of an analysis the screen shows, and the user can edit. */
 export type Report = Pick<Analysis, "projectType" | "items" | "brief" | "deliverables" | "questions"> & {
+  assumptions?: string[]; // the user's own guesses, kept apart from the brief
   meta: Pick<Analysis["meta"], "aiUsed" | "quotesChecked" | "notice">;
 };

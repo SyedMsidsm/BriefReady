@@ -22,8 +22,22 @@ test("example, review, edit, copy and reopen", async ({ page }) => {
   expect(await noSidewaysScroll(page)).toBe(true);
   await expectAccessible(page);
 
+  // Correcting the result: relabel, remove and undo, change the project type.
+  await page.getByRole("button", { name: "Mark unclear: Budget" }).click();
+  await expect(page.getByText("You marked this unclear")).toBeVisible();
+  await page.getByRole("button", { name: "Mark confirmed: Budget" }).click();
+  await page.getByRole("button", { name: "Remove Budget" }).click();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("button", { name: "Mark unclear: Budget" })).toBeVisible();
+  await page.getByLabel("Project type").selectOption("mobile_app");
+  await expect(page.getByRole("button", { name: "Remove Platforms" })).toBeVisible();
+  await page.getByLabel("Project type").selectOption("website");
+  await expectAccessible(page);
+
   await page.getByRole("tab", { name: "Brief" }).click();
   await page.getByLabel("Deadline", { exact: true }).fill("1 February");
+  await page.getByRole("button", { name: "Add an assumption" }).click();
+  await page.getByLabel("Assumption 1", { exact: true }).fill("The client supplies the photos");
   await expectAccessible(page);
 
   await page.getByRole("tab", { name: /Questions/ }).click();
@@ -35,6 +49,7 @@ test("example, review, edit, copy and reopen", async ({ page }) => {
   await expect(page.getByText("Brief and questions copied")).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toContain("Deadline: 1 February");
+  expect(copied).toContain("- The client supplies the photos");
   expect(copied).toContain("1. My own question?");
 
   // The edit survives a reload, through Recent.

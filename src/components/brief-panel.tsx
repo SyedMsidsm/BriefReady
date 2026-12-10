@@ -3,12 +3,14 @@
 import { briefDecisions } from "../lib/export";
 import { DECISION_NAMES } from "../lib/names";
 import type { Report } from "../lib/schema";
-import { field } from "./styles";
+import { field, secondary } from "./styles";
 
 export type Edit = (change: (report: Report) => Report) => void;
 
 export function BriefPanel({ report, onEdit }: { report: Report; onEdit: Edit }) {
-  const { projectType, brief, deliverables } = report;
+  const { projectType, brief, deliverables, assumptions = [] } = report;
+  const setAssumptions = (change: (list: string[]) => string[]) =>
+    onEdit((r) => ({ ...r, assumptions: change(r.assumptions ?? []) }));
 
   const editDeliverable = (index: number, change: { text: string } | { done: boolean }) =>
     onEdit((r) => ({
@@ -63,6 +65,40 @@ export function BriefPanel({ report, onEdit }: { report: Report; onEdit: Edit })
           </ul>
         </>
       )}
+      <h3 className="mt-6 mb-1 font-bold">Assumptions</h3>
+      <p className="text-sm text-muted">
+        Your own guesses. They are copied under their own heading, marked as not confirmed by the client.
+      </p>
+      <ul>
+        {assumptions.map((assumption, index) => (
+          <li key={index} className="flex items-start gap-2 py-1">
+            <textarea
+              rows={1}
+              value={assumption}
+              autoFocus={!assumption}
+              placeholder="For example: the client will supply all photos"
+              onChange={(e) => setAssumptions((list) => list.map((a, i) => (i === index ? e.target.value : a)))}
+              aria-label={`Assumption ${index + 1}`}
+              className={field}
+            />
+            <button
+              type="button"
+              onClick={() => setAssumptions((list) => list.filter((_, i) => i !== index))}
+              aria-label={`Delete assumption ${index + 1}`}
+              className={`${secondary} py-1.5`}
+            >
+              ✕
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button
+        type="button"
+        onClick={() => setAssumptions((list) => [...list, ""])}
+        className={`${secondary} mt-1 py-1 text-sm`}
+      >
+        Add an assumption
+      </button>
     </>
   );
 }

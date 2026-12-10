@@ -3,10 +3,11 @@
 // The result screen: the client's request on the left, what we make of it on the right.
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { changeType, relabel, removeItem } from "../lib/edit";
 import { bothText, briefText, questionsText } from "../lib/export";
 import { segments } from "../lib/highlight";
 import { DECISION_NAMES, LABELS, PROJECT_NAMES } from "../lib/names";
-import type { Item, Label, Report, Sent } from "../lib/schema";
+import type { Item, Label, ProjectType, Report, Sent, VagueHit } from "../lib/schema";
 import { BriefPanel, type Edit } from "./brief-panel";
 import { QuestionsPanel } from "./questions-panel";
 import { primary, secondary } from "./styles";
@@ -83,6 +84,7 @@ export function Review({
         {report ? (
           <Results
             report={report}
+            vague={sent.vague}
             tab={tab}
             setTab={setTab}
             onEdit={onEdit}
@@ -172,6 +174,7 @@ function Source({ sent, items, onPick }: { sent: Sent; items: Item[]; onPick: (i
 
 function Results({
   report,
+  vague,
   tab,
   setTab,
   onEdit,
@@ -179,6 +182,7 @@ function Results({
   onExamples,
 }: {
   report: Report;
+  vague: VagueHit[];
   tab: Tab;
   setTab: (tab: Tab) => void;
   onEdit: Edit;
@@ -218,6 +222,22 @@ function Results({
     });
   }
 
+  function setLabel(id: string, label: "confirmed" | "unclear") {
+    // The point moves to its new group, so focus follows it.
+    flushSync(() => onEdit((r) => relabel(r, id, label, vague)));
+    document.getElementById(`item-${id}`)?.focus();
+  }
+
+  function remove(id: string) {
+    const before = report;
+    flushSync(() => onEdit((r) => removeItem(r, id, vague)));
+    document.getElementById("tab-review")?.focus();
+    notify("Point removed", () => {
+      onEdit(() => before);
+      setToast(null);
+    });
+  }
+
   const checked = (
     <strong className="text-ink">
       {meta.quotesChecked === 1 ? "1 quote" : `${meta.quotesChecked} quotes`} checked against your text
@@ -240,7 +260,23 @@ function Results({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-1 text-lg font-bold">{meta.aiUsed ? PROJECT_NAMES[projectType] : "Rule check"}</h2>
+        <h2 className="sr-only">Results</h2>
+        {!meta.aiUsed && <span className="text-lg font-bold">Rule check</span>}
+        <select
+          aria-label="Project type"
+          value={projectType}
+          onChange={(e) => {
+            const type = e.target.value as ProjectType;
+            onEdit((r) => changeType(r, type, vague));
+          }}
+          className="mr-1 cursor-pointer rounded-control border border-line bg-surface px-2 py-1 text-lg font-bold"
+        >
+          {Object.entries(PROJECT_NAMES).map(([value, name]) => (
+            <option key={value} value={value}>
+              {name}
+            </option>
+          ))}
+        </select>
         {meta.aiUsed &&
           LABELS.map((label) => (
             <Badge key={label} label={label} count={items.filter((i) => i.label === label).length} />
@@ -321,6 +357,28 @@ function Results({
                   </blockquote>
                 )}
                 <p className="mt-1 text-sm text-muted">{item.reason}</p>
+                {item.rejectedQuote === undefined && (
+                  <p className="mt-1 flex gap-4 text-sm text-muted">
+                    {item.quote && (
+                      <button
+                        type="button"
+                        onClick={() => setLabel(item.id, item.label === "confirmed" ? "unclear" : "confirmed")}
+                        aria-label={`Mark ${item.label === "confirmed" ? "unclear" : "confirmed"}: ${DECISION_NAMES[item.decision]}`}
+                        className="cursor-pointer underline"
+                      >
+                        Mark {item.label === "confirmed" ? "unclear" : "confirmed"}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => remove(item.id)}
+                      aria-label={`Remove ${DECISION_NAMES[item.decision]}`}
+                      className="cursor-pointer underline"
+                    >
+                      Remove
+                    </button>
+                  </p>
+                )}
               </div>
             </li>
           ))}

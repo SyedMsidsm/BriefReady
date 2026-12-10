@@ -19,6 +19,8 @@ Built by Syed Musid Syed Mohsin (team Quanta) for CodeEncoders, Round 2.
   can edit all of it.
 - Lists the questions for the client, with the decisions most often left out first. Copy them as
   plain text or Markdown.
+- Lets you correct it. Change the project type, mark a quoted point Confirmed or Unclear, remove a
+  point, and write down your own assumptions, which are copied apart from the brief.
 
 It also reads PDF, Word and text files, and keeps your last 10 results in your browser.
 
@@ -113,7 +115,7 @@ The backup is from a different model family and is the fastest. Details:
 
 ## Tests
 
-- 208 unit tests cover the quote checker, masking, labelling rules, file reading and the server route.
+- 215 unit tests cover the quote checker, masking, labelling rules, file reading and the server route.
 - Browser tests run the whole flow on the live site at desktop and phone width, with an
   [axe](https://github.com/dequelabs/axe-core) scan on each screen: no WCAG A or AA violations. It
   hasn't been tried with a screen reader by a person.
@@ -140,8 +142,6 @@ npm run test:e2e    # browser tests against the live site (needs Edge)
 ## Known limits
 
 - English only, one request at a time.
-- You can edit the brief and the questions, but you can't change a point's label or the detected
-  project type.
 - A quote can be real and still not support the label next to it.
 
 ## Three improvements for Round 3

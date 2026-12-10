@@ -103,6 +103,8 @@
     <tr><td>Editable brief and deliverables checklist</td><td>Built only from Confirmed points. Other fields read "To be confirmed". Everything is editable.</td></tr>
     <tr><td>Prioritised client questions</td><td>The top 7, with the rest one click away. Edit, reorder, delete and undo.</td></tr>
     <tr><td>Copy and export</td><td>Copy the brief, the questions or both, as plain text or Markdown.</td></tr>
+    <tr><td>Correcting the result</td><td>Change the project type to reload its checklist, mark a quoted point Confirmed or Unclear, or remove a point and undo.</td></tr>
+    <tr><td>A separate Assumptions section</td><td>Your own guesses are copied under their own heading, marked as not confirmed by the client.</td></tr>
   </table>
 
   <h3>Also built</h3>
@@ -116,7 +118,7 @@
     <li>Works on a phone, and by keyboard.</li>
   </ul>
 
-  <figure style="margin-top:10px;width:74%">
+  <figure style="margin-top:10px;width:62%">
     <img src="../screens/4-questions.png" alt="The questions tab: prioritised questions for the client, each editable">
     <figcaption>Questions ready to send, most often missing first.</figcaption>
   </figure>
@@ -154,7 +156,7 @@
     <tr><td>Abuse limits</td><td>20 AI checks per person per hour and 40 per day, 300 per day in total (Upstash Redis), Cloudflare Turnstile, same-origin check, 64 KB size limit.</td></tr>
     <tr><td>Secrets</td><td>API keys are only on the server. The build fails if one appears in the browser code.</td></tr>
     <tr><td>Accessibility</td><td>Labels use text and symbols as well as colour. An automated axe scan of each screen reports no WCAG A or AA violations. Not yet tried with a screen reader by a person.</td></tr>
-    <tr><td>Tests</td><td>208 unit tests, and browser tests of the full flow on the live site at desktop and phone width.</td></tr>
+    <tr><td>Tests</td><td>215 unit tests, and browser tests of the full flow on the live site at desktop and phone width.</td></tr>
   </table>
 </section>
 
@@ -200,9 +202,7 @@
     <tr><th style="width:27%">The plan said</th><th style="width:33%">What was built</th><th>Why</th></tr>
     <tr><td>Claude API (Sonnet)</td><td>Two open models on Adaption, main and backup</td><td>Hackathon credits from Adaption, and the choice could be made by measuring seven models. If Adaption is down, both are down and the rule check is shown.</td></tr>
     <tr><td>Improvement 3: measured reliability</td><td>Done in Round 2. Round 3 gets a contradiction detector</td><td>Reliability is judged in Round 2. The contradiction detector is a feature users see, and our study found real cases.</td></tr>
-    <tr><td>Change the detected project type</td><td>Not built</td><td>Cut so the core flow could be finished and tested by one person.</td></tr>
-    <tr><td>Relabel or delete points</td><td>Not built. The brief, deliverables and questions are editable</td><td>Same reason.</td></tr>
-    <tr><td>A separate Assumptions section</td><td>Not built. Unconfirmed fields read "To be confirmed"</td><td>Same reason. The app itself never fills a field with an assumption.</td></tr>
+    <tr><td>Relabel any point</td><td>A point that quotes the client can be marked Confirmed or Unclear, or removed</td><td>A point with no quote can't be marked Confirmed, so the brief stays tied to the client's own words.</td></tr>
     <tr><td>Questions ranked by how much scope depends on them</td><td>Ranked by how often our study found each decision missing</td><td>We had data for this: revisions, deadline and content owner were missing or unclear most often.</td></tr>
     <tr><td>Requests up to about 5,000 characters</td><td>6,000 typed, 15,000 from an uploaded file</td><td>Real briefs arrive as documents, so file upload was added.</td></tr>
     <tr><td>Size and rate limits</td><td>Also a daily cap, a bot check and an origin check</td><td>A public link must not be able to drain the AI credits.</td></tr>

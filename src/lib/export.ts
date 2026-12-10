@@ -15,7 +15,7 @@ export function questionsText(questions: Question[]) {
     .join("\n");
 }
 
-export function briefText({ projectType, brief, deliverables }: Report, markdown = false) {
+export function briefText({ projectType, brief, deliverables, assumptions = [] }: Report, markdown = false) {
   const fields = briefDecisions(projectType, brief).map((decision) => {
     const name = DECISION_NAMES[decision];
     const value = brief[decision]?.trim() || "To be confirmed";
@@ -24,11 +24,14 @@ export function briefText({ projectType, brief, deliverables }: Report, markdown
   const list = deliverables
     .filter((d) => d.text.trim())
     .map((d) => (markdown ? `- [${d.done ? "x" : " "}] ${d.text.trim()}` : `- ${d.text.trim()}`));
+  const guesses = assumptions.filter((a) => a.trim()).map((a) => `- ${a.trim()}`);
+  const guessTitle = "Assumptions (not confirmed by the client)";
   const type = PROJECT_NAMES[projectType];
   return [
     markdown ? `# Project brief: ${type}` : `PROJECT BRIEF: ${type}`,
     fields.join("\n"),
     list.length ? `${markdown ? "## Deliverables\n\n" : "DELIVERABLES\n"}${list.join("\n")}` : "",
+    guesses.length ? `${markdown ? `## ${guessTitle}\n\n` : `${guessTitle.toUpperCase()}\n`}${guesses.join("\n")}` : "",
   ]
     .filter(Boolean)
     .join("\n\n");
