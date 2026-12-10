@@ -1,0 +1,49 @@
+// Rules applied after a quote is verified (SPEC section 6). They only ever lower trust.
+import type { Item, VagueHit } from "../schema";
+
+const NUMBER_WORDS = "one two three four five six seven eight nine ten eleven twelve".split(" ");
+
+// Date and duration words, each with the short form they are compared by.
+const TIME_WORDS = new Map(
+  (
+    "january:jan jan:jan february:feb feb:feb march:mar mar:mar april:apr apr:apr june:jun jun:jun " +
+    "july:jul jul:jul august:aug aug:aug september:sep sept:sep sep:sep october:oct oct:oct " +
+    "november:nov nov:nov december:dec dec:dec monday:mon tuesday:tue wednesday:wed thursday:thu " +
+    "friday:fri saturday:sat sunday:sun hour:hour hours:hour day:day days:day week:week " +
+    "weeks:week month:month months:month year:year years:year"
+  )
+    .split(" ")
+    .map((pair) => pair.split(":") as [string, string]),
+);
+
+/** The numbers, dates and durations in a text, written one way: "Two Weeks" -> ["2", "week"]. */
+function facts(text: string): string[] {
+  return Array.from(text.matchAll(/\d+(?:,\d+)*(?:\.\d+)?|[A-Za-z]+/g), ([token]) => {
+    if (/\d/.test(token)) return String(Number(token.replaceAll(",", "")));
+    if (token === "May") return "may"; // capitalised only: "may" is usually not the month
+    const word = token.toLowerCase();
+    const number = NUMBER_WORDS.indexOf(word) + 1;
+    return number ? String(number) : (TIME_WORDS.get(word) ?? "");
+  }).filter(Boolean);
+}
+
+export function ground(item: Item, vague: VagueHit[]): Item {
+  const { quote } = item;
+  if (!quote) return item;
+
+  // "need it soon" must not become "Deadline: 2 weeks".
+  const said = new Set(facts(quote.text));
+  // "one" in a summary is ordinary English ("one page" for "a page"), not a new detail.
+  const claimed = facts(item.summary.replace(/\bone\b/gi, ""));
+  if (claimed.some((fact) => !said.has(fact))) {
+    // The summary is dropped, so the made-up detail is never shown or copied.
+    return { ...item, label: "unclear", summary: "", reason: "Summary adds a detail not in the client's words" };
+  }
+
+  // Vague wins: the AI can't call something Confirmed that the rules flag as vague.
+  const hit = vague.find((v) => v.start < quote.end && v.end > quote.start);
+  if (hit && item.label === "confirmed") {
+    return { ...item, label: "unclear", reason: `Uses vague wording: '${hit.term}'` };
+  }
+  return item;
+}

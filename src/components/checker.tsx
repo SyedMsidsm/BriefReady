@@ -178,7 +178,7 @@ function ResultItem({ item }: { item: Item }) {
       <span className="font-semibold">{DECISION_NAMES[item.decision]}</span>
       {item.quote && (
         <>
-          <p className="mt-1">{item.summary}</p>
+          {item.summary && <p className="mt-1">{item.summary}</p>}
           <blockquote className="mt-1 border-l-2 border-line pl-3 font-serif">“{item.quote.text}”</blockquote>
         </>
       )}

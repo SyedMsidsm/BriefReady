@@ -26,12 +26,15 @@ export function toPlainText(items: Item[], vague: VagueHit[]) {
   const sections = LABELS.map((label) => {
     const lines = items
       .filter((item) => item.label === label)
-      .map((item) =>
+      .map(({ decision, summary, quote }) => {
+        const name = DECISION_NAMES[decision];
         // Without a verified quote, the AI's summary is not passed on.
-        item.quote
-          ? `- ${DECISION_NAMES[item.decision]}: ${item.summary} (client: "${item.quote.text}")`
-          : `- ${DECISION_NAMES[item.decision]}: to be confirmed`,
-      );
+        if (!quote) return `- ${name}: to be confirmed`;
+        // The summary is empty when it added a detail the client never said.
+        return summary
+          ? `- ${name}: ${summary} (client: "${quote.text}")`
+          : `- ${name}: client said "${quote.text}"`;
+      });
     return lines.length ? `${label.toUpperCase()}\n${lines.join("\n")}` : "";
   });
   const questions = vagueByWord(vague).map((hit) => `- You said "${hit.term}". ${hit.question}`);
