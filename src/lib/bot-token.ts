@@ -2,6 +2,7 @@
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 const WAIT_MS = 15_000;
+const TICK_MS = 60_000;
 
 interface Turnstile {
   render(holder: HTMLElement, options: Record<string, unknown>): string;
@@ -42,12 +43,17 @@ export async function botToken(): Promise<string | undefined> {
       holder.remove();
       resolve(token);
     };
-    const timer = setTimeout(done, WAIT_MS);
+    let timer = setTimeout(done, WAIT_MS);
     id = turnstile()!.render(holder, {
       sitekey: SITE_KEY,
       appearance: "interaction-only",
       callback: done,
       "error-callback": () => done(),
+      // The box is showing: give the person time to notice it and tick it.
+      "before-interactive-callback": () => {
+        clearTimeout(timer);
+        timer = setTimeout(done, TICK_MS);
+      },
     });
   });
 }

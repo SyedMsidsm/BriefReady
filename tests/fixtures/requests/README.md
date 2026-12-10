@@ -7,5 +7,7 @@ Run `npm run eval` to score the models on all of them.
 built and the models compared. They are not the study posts, and their scores must not be
 reported as the product's accuracy.
 
-To add a study post: remove names, company names and contact details, then save it as
-`01.txt` with `01.expected.json` (SPEC section 13).
+`01`–`20` are the study posts (SPEC section 13). Their hand labels are committed; their text
+(`01.txt` and so on) is other people's writing, so it stays out of git. To restore it, save each
+brief from the study sheet's link, with its listed budget, removing any names or contact details.
+Results are in `docs/eval-results.md`.
