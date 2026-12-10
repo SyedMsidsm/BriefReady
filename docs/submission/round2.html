@@ -97,7 +97,7 @@
   <table>
     <tr><th style="width:34%">Planned in Round 1</th><th>What you can do on the live app</th></tr>
     <tr><td>Side-by-side review</td><td>The request sits beside the labelled points. Click a quote to find it in the text, or click a highlight to find its point.</td></tr>
-    <tr><td>Confirmed, Unclear, Missing labels</td><td>Every Confirmed and Unclear point shows a quote that code has found in the request. Every label has a one-line reason.</td></tr>
+    <tr><td>Confirmed, Unclear, Missing labels</td><td>Every Confirmed point shows a quote that code has found in the request. Every label has a one-line reason.</td></tr>
     <tr><td>Vague-term detector</td><td>Words such as "modern", "simple", "ASAP" and "a few" are boxed within a fraction of a second, with no AI.</td></tr>
     <tr><td>Decision checklists</td><td>Website, mobile app, design or branding, and general. A decision nothing covers is Missing.</td></tr>
     <tr><td>Editable brief and deliverables checklist</td><td>Built only from Confirmed points. Other fields read "To be confirmed". Everything is editable.</td></tr>
@@ -202,6 +202,8 @@
     <tr><th style="width:27%">The plan said</th><th style="width:33%">What was built</th><th>Why</th></tr>
     <tr><td>Claude API (Sonnet)</td><td>Two open models on Adaption, main and backup</td><td>Hackathon credits from Adaption, and the choice could be made by measuring seven models. If Adaption is down, both are down and the rule check is shown.</td></tr>
     <tr><td>Improvement 3: measured reliability</td><td>Done in Round 2. Round 3 gets a contradiction detector</td><td>Reliability is judged in Round 2. The contradiction detector is a feature users see, and our study found real cases.</td></tr>
+    <tr><td>Improvement 1 keeps a version history of the brief</td><td>The Round 3 version has no version history</td><td>It shows which points moved, each with a quote from the client's reply.</td></tr>
+    <tr><td>A clear message for text that isn't a request</td><td>Messages for empty, too short, too long and non-English text only</td><td>Text with nothing to find shows every decision as Missing.</td></tr>
     <tr><td>Relabel any point</td><td>A point that quotes the client can be marked Confirmed or Unclear, or removed</td><td>A point with no quote can't be marked Confirmed, so the brief stays tied to the client's own words.</td></tr>
     <tr><td>Questions ranked by how much scope depends on them</td><td>Ranked by how often our study found each decision missing</td><td>We had data for this: revisions, deadline and content owner were missing or unclear most often.</td></tr>
     <tr><td>Requests up to about 5,000 characters</td><td>6,000 typed, 15,000 from an uploaded file</td><td>Real briefs arrive as documents, so file upload was added.</td></tr>
