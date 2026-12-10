@@ -19,6 +19,25 @@ describe("vague wording is never Confirmed", () => {
     expect(check(request, "Stated")).toMatchObject({ label: "unclear", reason: `Uses vague wording: '${term}'` });
   });
 
+  test("a describing word doesn't spoil a detailed sentence", () => {
+    const request = "Please add a simple page that lists our terms and link to it from the footer.";
+    expect(check(request, "Terms page").label).toBe("confirmed");
+  });
+
+  test.each([
+    "Please add a page that lists our terms and maybe link to it from the footer.",
+    "We want the whole site with the booking form and the gallery live very soon please.",
+  ])("a hedge or a vague date still counts in a long sentence: %s", (request) => {
+    expect(check(request, "Stated").label).toBe("unclear");
+  });
+
+  test("an item with no quote at all is dropped, not reported as made up", () => {
+    const items = verifyItems("We need a website.", [
+      { decision: "revisions", label: "unclear", summary: "Not mentioned", quote: "", reason: "r" },
+    ]);
+    expect(items).toEqual([]);
+  });
+
   test("a vague word elsewhere in the request changes nothing", () => {
     const [item] = verifyItems("Make it modern. Launch on 5 May.", [
       { decision: "deadline", label: "confirmed", summary: "Launch 5 May", quote: "Launch on 5 May", reason: "r" },

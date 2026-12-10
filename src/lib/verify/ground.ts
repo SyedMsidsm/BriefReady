@@ -31,6 +31,18 @@ function facts(text: string): string[] {
 const UNSETTLED =
   /\b(?:no|not|never|\w+n['’]t)\b[^.!?]{0,40}\byet\b|\bnot (?:sure|decided|certain)\b|\b(?:haven|hasn)['’]t decided\b|\bto be (?:decided|confirmed|determined)\b|\bTB[CD]\b/i;
 
+// "Make it modern" is vague. "A simple page that lists our terms, linked from the footer" is not:
+// in a sentence this long, a describing word doesn't hide what is being asked for.
+const DETAILED_WORDS = 12;
+
+/** Does this vague word leave the point open? */
+function leavesItOpen({ category }: VagueHit, decision: Item["decision"], quote: string) {
+  // "maybe" and "a few" leave it open however much else is said, and "soon" is never a date.
+  if (category === "Hedges" || category === "Quantity") return true;
+  if (category === "Speed or time" && decision === "deadline") return true;
+  return quote.trim().split(/\s+/).length < DETAILED_WORDS;
+}
+
 export function ground(item: Item, vague: VagueHit[]): Item {
   const { quote } = item;
   if (!quote) return item;
@@ -49,7 +61,9 @@ export function ground(item: Item, vague: VagueHit[]): Item {
   }
 
   // Vague wins: the AI can't call something Confirmed that the rules flag as vague.
-  const hit = vague.find((v) => v.start < quote.end && v.end > quote.start);
+  const hit = vague.find(
+    (v) => v.start < quote.end && v.end > quote.start && leavesItOpen(v, item.decision, quote.text),
+  );
   if (hit && item.label === "confirmed") {
     return { ...item, label: "unclear", reason: `Uses vague wording: '${hit.term}'` };
   }

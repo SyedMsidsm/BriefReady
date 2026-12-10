@@ -122,7 +122,8 @@ export function findQuote(request: string, quote: string): Quote | null {
 /** Checks every quote, then applies the grounding rules. */
 export function verifyItems(request: string, items: ModelOutput["items"]): Item[] {
   const vague = detectVague(request);
-  return items.map(({ quote: claimed, ...item }, i) => {
+  // No quote at all is the AI saying "not mentioned", not a made-up quote. The checklist covers it.
+  return items.filter((item) => hasWord(item.quote)).map(({ quote: claimed, ...item }, i) => {
     const base = { ...item, id: `ai-${i}`, origin: "ai" as const };
     const quote = findQuote(request, claimed);
     if (quote) return ground({ ...base, quote }, vague);
