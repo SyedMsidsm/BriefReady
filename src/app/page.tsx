@@ -1,3 +1,5 @@
+import { Checker } from "../components/checker";
+
 export default function Home() {
   return (
     <>
@@ -12,6 +14,7 @@ export default function Home() {
           Paste a project request. Every point is labelled with the client&apos;s own words,
           checked against the text. Nothing is invented.
         </p>
+        <Checker />
       </main>
     </>
   );
