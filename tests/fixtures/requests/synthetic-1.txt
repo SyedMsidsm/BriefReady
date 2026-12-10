@@ -1,0 +1,1 @@
+Hi, I run a small dental clinic and need a website. It should have five pages: Home, About, Services, Our Team and Contact. Visitors must be able to request an appointment through a form that emails the front desk. My budget is $900, fixed. The site is done when all five pages are live on our domain and the appointment form has been tested on a phone.

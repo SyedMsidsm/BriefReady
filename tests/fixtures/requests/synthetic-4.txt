@@ -1,0 +1,1 @@
+I need a simple mobile app for my delivery drivers. A driver should see the list of today's orders, tap an order to open the address in Google Maps, and mark it as delivered by taking a photo. Android only. It needs to be fast and easy to use, and we want it quickly. We can pay up to $2,000.

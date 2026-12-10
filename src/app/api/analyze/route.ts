@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { adaptionModel, extract } from "../../../lib/llm/adaption";
+import { adaptionModels, extractWithFallback } from "../../../lib/llm/adaption";
 import { PROMPT_VERSION } from "../../../lib/llm/prompt";
 import type { Analysis } from "../../../lib/schema";
 import { detectVague } from "../../../lib/vague/detect";
@@ -39,16 +39,11 @@ export async function POST(request: Request) {
   const text = parsed.data.text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
   const started = Date.now();
 
-  let ai: Awaited<ReturnType<typeof extract>> | null = null;
-  try {
-    ai = await extract(text);
-  } catch (error) {
-    // Never log the request text.
-    console.error(`analyze: AI unavailable: ${(error as Error).message}`);
-  }
+  const ai = await extractWithFallback(text);
   const items = ai ? verifyItems(text, ai.output.items) : [];
   const latencyMs = Date.now() - started;
-  console.log(`analyze: ${text.length} chars, ${latencyMs} ms, ${adaptionModel()}`);
+  const model = ai?.model ?? adaptionModels()[0];
+  console.log(`analyze: ${text.length} chars, ${latencyMs} ms, ${ai ? model : "no AI"}`);
 
   const analysis: Analysis = {
     id: crypto.randomUUID(),
@@ -63,7 +58,7 @@ export async function POST(request: Request) {
     conflicts: [],
     meta: {
       provider: "adaption",
-      model: adaptionModel(),
+      model,
       latencyMs,
       aiUsed: ai !== null,
       cached: false,

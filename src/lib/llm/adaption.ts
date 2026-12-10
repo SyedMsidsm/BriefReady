@@ -5,19 +5,29 @@ import { SYSTEM_PROMPT, userPrompt } from "./prompt";
 
 const ENDPOINT = "https://api.prod.adaptionlabs.ai/api/v1/chat/completions";
 
-// The fastest model that answered in time in testing; the Part 5 bake-off settles the choice.
-export const adaptionModel = () => process.env.ADAPTION_MODEL || "deepseek-v4-flash";
+const CALL_LIMIT_MS = 25_000;
+const TOTAL_LIMIT_MS = 55_000; // the route is cut off at 60 s
 
-async function complete(messages: { role: string; content: string }[]): Promise<string> {
+/** The main model, then the backup: chosen in docs/model-bakeoff.md. */
+export const adaptionModels = () => [
+  process.env.ADAPTION_MODEL || "deepseek-v4-flash",
+  process.env.ADAPTION_FALLBACK_MODEL || "gemma-4-26b-a4b-it",
+];
+
+type Message = { role: string; content: string };
+
+async function complete(model: string, messages: Message[], deadline: number): Promise<string> {
   const key = process.env.ADAPTION_API_KEY;
   if (!key) throw new Error("ADAPTION_API_KEY is not set");
+  const timeLeft = deadline - Date.now();
+  if (timeLeft <= 0) throw new Error("Out of time");
 
   const response = await fetch(ENDPOINT, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    signal: AbortSignal.timeout(25_000),
+    signal: AbortSignal.timeout(Math.min(CALL_LIMIT_MS, timeLeft)),
     body: JSON.stringify({
-      model: adaptionModel(),
+      model,
       messages,
       temperature: 0,
       max_tokens: 2000,
@@ -47,20 +57,38 @@ function parse(answer: string) {
 }
 
 /** One retry if the answer doesn't match the schema, telling the model what was wrong. */
-export async function extract(maskedText: string): Promise<{ output: ModelOutput; retries: number }> {
+export async function extract(
+  maskedText: string,
+  model: string,
+  deadline = Date.now() + TOTAL_LIMIT_MS,
+): Promise<{ output: ModelOutput; retries: number }> {
   const messages = [
     { role: "system", content: SYSTEM_PROMPT },
     { role: "user", content: userPrompt(maskedText) },
   ];
-  const first = parse(await complete(messages));
+  const first = parse(await complete(model, messages, deadline));
   if (first.success) return { output: first.data, retries: 0 };
   // Field names and error codes only: never the client's text.
   const problems = first.error.issues.slice(0, 3).map((i) => `${i.path.join(".") || "answer"} ${i.code}`);
   console.error(`analyze: invalid AI output, retrying (${problems.join(", ")})`);
 
   const correction = `Your last answer was invalid:\n${z.prettifyError(first.error)}\nReply with valid JSON only.`;
-  const second = parse(await complete([...messages, { role: "user", content: correction }]));
+  const second = parse(await complete(model, [...messages, { role: "user", content: correction }], deadline));
   if (second.success) return { output: second.data, retries: 1 };
 
   throw new Error("Adaption gave invalid output twice");
+}
+
+/** Tries the main model, then the backup, within one time budget. Null if neither answers. */
+export async function extractWithFallback(maskedText: string) {
+  const deadline = Date.now() + TOTAL_LIMIT_MS;
+  for (const model of adaptionModels()) {
+    try {
+      return { ...(await extract(maskedText, model, deadline)), model };
+    } catch (error) {
+      // Never log the request text.
+      console.error(`analyze: ${model} failed: ${(error as Error).message}`);
+    }
+  }
+  return null;
 }

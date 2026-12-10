@@ -60,9 +60,40 @@ describe("POST /api/analyze", () => {
     expect(result.meta).toMatchObject({ aiUsed: true, retries: 1 });
   });
 
+  const modelsAsked = (fetch: ReturnType<typeof vi.fn>) =>
+    fetch.mock.calls.map(([, init]) => JSON.parse(init.body).model);
+
   test.each([
-    ["invalid output twice", () => aiReplies("nope", "{}")],
-    ["a provider error", () => vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 500 })))],
+    ["errors", () => Promise.resolve(new Response("", { status: 500 }))],
+    ["times out", () => Promise.reject(new DOMException("Timed out", "TimeoutError"))],
+  ])("uses the backup model when the main one %s", async (_name, failure) => {
+    const fetch = vi
+      .fn()
+      .mockImplementationOnce(failure)
+      .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: answer("Budget is $2000") } }] }));
+    vi.stubGlobal("fetch", fetch);
+    vi.stubEnv("ADAPTION_MODEL", "main-model");
+    vi.stubEnv("ADAPTION_FALLBACK_MODEL", "backup-model");
+
+    const result = await (await call()).json();
+    expect(modelsAsked(fetch)).toEqual(["main-model", "backup-model"]);
+    expect(result.meta).toMatchObject({ aiUsed: true, model: "backup-model" });
+    expect(result.items[0].label).toBe("confirmed");
+  });
+
+  test("uses the backup model after the main one gives invalid output twice", async () => {
+    const fetch = aiReplies("nope", "{}", answer("Budget is $2000"));
+    vi.stubEnv("ADAPTION_MODEL", "main-model");
+    vi.stubEnv("ADAPTION_FALLBACK_MODEL", "backup-model");
+
+    const result = await (await call()).json();
+    expect(modelsAsked(fetch)).toEqual(["main-model", "main-model", "backup-model"]);
+    expect(result.meta.model).toBe("backup-model");
+  });
+
+  test.each([
+    ["both models give invalid output", () => aiReplies("nope", "{}", "nope", "{}")],
+    ["a provider error",() => vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 500 })))],
     ["no API key", () => vi.stubEnv("ADAPTION_API_KEY", "")],
   ])("still returns the rule check after %s", async (_name, arrange) => {
     arrange();
