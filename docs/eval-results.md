@@ -71,7 +71,8 @@ assistant that wrote the rules, not by a person**. No code was changed afterward
 
 The new posts showed a fault: the AI sometimes adds a deadline or revisions point the client
 never mentioned ("No deadline mentioned"), pins an unrelated sentence on it, and the app showed
-it as Unclear. Now such a point counts only if the quoted words are about time or changes.
+it as Unclear. Now such a point is dropped when the quoted words aren't about time or changes
+and the AI's own summary says nothing was mentioned.
 
 One set of AI answers, scored with the rules before and after:
 

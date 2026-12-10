@@ -11,7 +11,8 @@ const ABOUT: Partial<Record<DecisionKey, RegExp>> = {
   // A sign-off ("Thanks, Priya") doesn't name an approver.
   approver: /approv|decid|decision|sign(?:s|ed)?[ -]off|final say|review/i,
   // A mention of text doesn't say who has it.
-  content_owner: /\b(?:suppl|provid|send|shar|giv|writ|creat|licen[cs]|placeholder)\w*|\b(?:have|has|ready)\b/i,
+  content_owner:
+    /\b(?:suppl|provid|send|shar|giv|writ|creat|licen[cs]|placeholder|upload|attach|handl|prepar)\w*|\b(?:have|has|ready)\b/i,
   deadline: new RegExp(
     "\\b(?:dead ?lines?|time ?lines?|time ?frames?|timing|turn ?around|schedul\\w*|how long|(?:completion|delivery) time|" +
       "asap|urgent\\w*|immediate\\w*|right away|soon\\w*|quick\\w*|fast|rush\\w*|" +
@@ -28,7 +29,15 @@ const ABOUT: Partial<Record<DecisionKey, RegExp>> = {
     "i",
   ),
 };
-const offTopic = ({ decision, quote }: Item) => !!quote && ABOUT[decision]?.test(quote.text) === false;
+// No word list covers every way of giving a date or a change policy ("15/01", "unlimited edits"),
+// so for those two the AI's summary also has to admit there was nothing.
+const SAYS_NOTHING =
+  /\bno\b[^.;,]*\b(?:mention\w*|specified|stated|provided|given|defined|details)\b|\bnot (?:\w+ )?(?:mentioned|specified|stated|addressed|defined|provided|given)\b/i;
+
+function offTopic({ decision, quote, summary }: Item) {
+  if (!quote || ABOUT[decision]?.test(quote.text) !== false) return false;
+  return decision === "deadline" || decision === "revisions" ? SAYS_NOTHING.test(summary) : true;
+}
 
 /** `aiItems` is null when the AI didn't answer. */
 export function assemble(projectType: ProjectType, aiItems: Item[] | null, vague: VagueHit[]) {

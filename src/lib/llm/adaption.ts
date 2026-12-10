@@ -46,11 +46,21 @@ async function complete(model: string, messages: Message[], deadline: number): P
   return data?.choices?.[0]?.message?.content ?? "";
 }
 
+/** One over-long field must not cost the whole answer. A quote cut at a word is still the client's words. */
+function shorten(data: { items?: unknown }) {
+  for (const item of Array.isArray(data?.items) ? data.items : []) {
+    if (typeof item?.summary === "string") item.summary = item.summary.slice(0, 140);
+    if (typeof item?.quote === "string" && item.quote.length > 300)
+      item.quote = item.quote.slice(0, 301).replace(/\s+\S*$/, "").slice(0, 300);
+  }
+  return data;
+}
+
 function parse(answer: string) {
   // Some models wrap the JSON in a code fence or add a sentence around it.
   const json = answer.slice(answer.indexOf("{"), answer.lastIndexOf("}") + 1);
   try {
-    return modelOutput.safeParse(JSON.parse(json));
+    return modelOutput.safeParse(shorten(JSON.parse(json)));
   } catch {
     return modelOutput.safeParse(undefined);
   }

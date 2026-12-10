@@ -3,6 +3,7 @@ import { assemble } from "../../../lib/assemble";
 import { cachedExample } from "../../../lib/example-cache";
 import { adaptionModels, extractWithFallback } from "../../../lib/llm/adaption";
 import { PROMPT_VERSION } from "../../../lib/llm/prompt";
+import { CONTROL_CHARS } from "../../../lib/mask";
 import { limitedUntil } from "../../../lib/ratelimit";
 import type { Analysis } from "../../../lib/schema";
 import { isHuman } from "../../../lib/turnstile";
@@ -58,8 +59,8 @@ export async function POST(request: Request) {
   const parsed = requestBody.safeParse(body);
   if (!parsed.success) return refuse(400, "The request must be 20 to 15,000 characters");
 
-  // Strip control characters, keeping tabs and line breaks.
-  const text = parsed.data.text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
+  // The browser already does this; a caller that isn't our page may not.
+  const text = parsed.data.text.replace(CONTROL_CHARS, "");
   const started = Date.now();
 
   const cached = cachedExample(text);

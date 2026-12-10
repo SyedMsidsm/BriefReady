@@ -42,11 +42,15 @@ export async function readUpload(file: File): Promise<Upload> {
     const data = await file.arrayBuffer();
     // The type comes from the first bytes, so a renamed program is turned away.
     const start = String.fromCharCode(...new Uint8Array(data.slice(0, 5)));
+    const bytes = new Uint8Array(data);
+    // Windows "Unicode" text is UTF-16: it announces itself in two bytes, and is full of zeros.
+    const utf16 =
+      bytes[0] === 0xff && bytes[1] === 0xfe ? "utf-16le" : bytes[0] === 0xfe && bytes[1] === 0xff ? "utf-16be" : "";
     let found: Found;
     if (start === "%PDF-") found = await readPdf(data);
     else if (start.startsWith("PK\u0003\u0004") && name.endsWith(".docx")) found = await readWord(data);
-    else if (/\.(txt|md)$/.test(name) && !new Uint8Array(data).includes(0)) {
-      found = { kind: "Text", text: new TextDecoder().decode(data) };
+    else if (/\.(txt|md)$/.test(name) && (utf16 || !bytes.includes(0))) {
+      found = { kind: "Text", text: new TextDecoder(utf16 || "utf-8").decode(bytes) };
     } else return { problem: WRONG_FILE };
 
     const text = found.text.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();

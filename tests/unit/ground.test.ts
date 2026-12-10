@@ -70,12 +70,12 @@ describe("something not settled yet is never Confirmed", () => {
 });
 
 /** One Confirmed claim about `quote`, for a decision, within a request. */
-const claim = (decision: DecisionKey, quote: string, request = quote) =>
-  verifyItems(request, [{ decision, label: "confirmed", summary: "", quote, reason: "r" }]);
+const claim = (decision: DecisionKey, quote: string, request = quote, summary = "") =>
+  verifyItems(request, [{ decision, label: "confirmed", summary, quote, reason: "r" }]);
 
 describe("a point the AI invents is dropped, because its quote is about something else", () => {
-  const shown = (decision: DecisionKey, quote: string) =>
-    assemble("website", claim(decision, quote), []).items.find((i) => i.decision === decision)?.label;
+  const shown = (decision: DecisionKey, quote: string, summary = "") =>
+    assemble("website", claim(decision, quote, quote, summary), []).items.find((i) => i.decision === decision)?.label;
 
   test.each([
     ["deadline", "Budget: €750-1500 EUR"],
@@ -84,7 +84,16 @@ describe("a point the AI invents is dropped, because its quote is about somethin
     ["revisions", "I'd like to discuss the feasibility"],
     ["revisions", "Please provide examples of similar work done."],
   ] as const)("%s: %s", (decision, quote) => {
-    expect(shown(decision, quote)).toBe("missing");
+    const what = decision === "deadline" ? "No deadline mentioned." : "No revision policy mentioned.";
+    expect(shown(decision, quote, what)).toBe("missing");
+  });
+
+  test.each([
+    ["deadline", "Needed on 15/01/2027.", "Needed on a set date"],
+    ["deadline", "Has to be live for Christmas.", "Live for Christmas"],
+    ["revisions", "Unlimited edits are included.", "Unlimited edits included"],
+  ] as const)("keeps %s in words the list doesn't know: %s", (decision, quote, summary) => {
+    expect(shown(decision, quote, summary)).not.toBe("missing");
   });
 
   test.each([

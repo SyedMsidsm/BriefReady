@@ -23,9 +23,12 @@ const MEANINGS = { confirmed: "stated clearly", unclear: "mentioned, but vague",
 
 function problemWith(text: string, max: number) {
   if (!text) return "";
-  if (text.length < MIN) return "Add a little more: at least 20 characters.";
-  if (text.length > max)
-    return `This is ${text.length.toLocaleString("en")} characters; the limit is ${max.toLocaleString("en")}. Paste the part that describes the project.`;
+  // The server counts what is sent, which masking makes shorter or longer.
+  const sent = mask(text).text.length;
+  if (Math.min(text.length, sent) < MIN) return "Add a little more: at least 20 characters.";
+  const longest = Math.max(text.length, sent);
+  if (longest > max)
+    return `This is ${longest.toLocaleString("en")} characters; the limit is ${max.toLocaleString("en")}. Paste the part that describes the project.`;
   if (!isLikelyEnglish(text)) return "BriefReady checks English requests only for now.";
   return "";
 }
@@ -43,9 +46,11 @@ export function Checker() {
   const length = input.trim().length;
   const problem = problemWith(input.trim(), max);
 
-  // Every result, and every edit to it, is kept in this browser.
+  // Every result, and every edit to it, is kept in this browser. Just opening one changes nothing.
+  const opened = useRef<Report | null>(null);
   useEffect(() => {
-    if (sent && report) saveDraft({ id: draftId, savedAt: new Date().toISOString(), sent, report });
+    if (sent && report && report !== opened.current)
+      saveDraft({ id: draftId, savedAt: new Date().toISOString(), sent, report });
   }, [draftId, sent, report]);
 
   async function check(raw: string, limit: number, id: string = crypto.randomUUID()) {
@@ -101,7 +106,9 @@ export function Checker() {
     latest.current++;
     setDraftId(draft.id);
     setInput(draft.sent.text);
-    setFile(null);
+    // Only a file can be longer than the typed limit, so it keeps the file limit.
+    setFile(draft.sent.text.length > MAX_TYPED ? { name: "Saved request", kind: "Text" } : null);
+    opened.current = draft.report;
     setSent(draft.sent);
     setReport(draft.report);
   }

@@ -18,5 +18,6 @@ Rules:
 - reason: at most 8 words saying why you chose the label.`;
 
 // The client's text can't close the tag early and pose as instructions.
+// The "<" is swapped rather than the tag removed, because removing can join up a new tag.
 export const userPrompt = (maskedText: string) =>
-  `<request>\n${maskedText.replace(/<\/?request>/gi, "")}\n</request>`;
+  `<request>\n${maskedText.replace(/<(?=\s*\/?\s*request)/gi, "‹")}\n</request>`;

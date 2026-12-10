@@ -5,6 +5,7 @@ import { ground } from "./ground";
 
 const MIN_FUZZY_WORDS = 3; // shorter quotes could near-match random text
 const MIN_SIMILARITY = 0.9;
+const MAX_GAP = 60; // characters skipped by a "..." in a quote
 
 /** Normalises text, remembering which original characters each new character came from. */
 function normalise(text: string) {
@@ -112,9 +113,13 @@ export function findQuote(request: string, quote: string): Quote | null {
     }
   }
 
-  const start = starts[spans[0].at];
-  const end = ends[spans[spans.length - 1].to - 1];
-  const match = spans.every((s) => s.match === "exact") ? "exact" : "fuzzy";
+  // Passages far apart would drag everything between them into the quote, so keep the longest.
+  const farApart = spans.some((s, i) => i > 0 && s.at - spans[i - 1].to > MAX_GAP);
+  const kept = farApart ? [spans.reduce((a, b) => (b.to - b.at > a.to - a.at ? b : a))] : spans;
+
+  const start = starts[kept[0].at];
+  const end = ends[kept[kept.length - 1].to - 1];
+  const match = kept.every((s) => s.match === "exact") ? "exact" : "fuzzy";
   // Always the client's own characters, never the model's version.
   return { text: request.slice(start, end), start, end, match, source: "request" };
 }

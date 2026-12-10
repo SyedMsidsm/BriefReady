@@ -18,8 +18,9 @@ const TIME_WORDS = new Map(
 
 /** The numbers, dates and durations in a text, written one way: "Two Weeks" -> ["2", "week"]. */
 function facts(text: string): string[] {
-  return Array.from(text.matchAll(/\d+(?:,\d+)*(?:\.\d+)?|[A-Za-z]+/g), ([token]) => {
-    if (/\d/.test(token)) return String(Number(token.replaceAll(",", "")));
+  return Array.from(text.matchAll(/\d+(?:,\d+)*(?:\.\d+)?(?:[kK](?![A-Za-z]))?|[A-Za-z]+/g), ([token]) => {
+    // "$5k" and "$5,000" are the same number.
+    if (/\d/.test(token)) return String(Number(token.replace(/[,kK]/g, "")) * (/k$/i.test(token) ? 1000 : 1));
     if (token === "May") return "may"; // capitalised only: "may" is usually not the month
     const word = token.toLowerCase();
     const number = NUMBER_WORDS.indexOf(word) + 1;
@@ -36,7 +37,9 @@ const NUMBER = `(?:\\d+|${NUMBER_WORDS.join("|")})`;
 const PAGE_RANGE = new RegExp(`\\b${NUMBER}\\s*(?:-|–|—|to\\b|or\\b)\\s*${NUMBER}[\\s-]+(?:pages?|screens?)\\b`, "i");
 
 // A listed price isn't the budget if the client also says the price is open.
-const PRICE_OPEN = /\bopen to (?:proposals|offers|quotes)\b|\b(?:budget|price)\b[^.\n]{0,20}\bnegotiable\b/i;
+// "Not negotiable" and "non-negotiable" say the opposite.
+const PRICE_OPEN =
+  /(?<!\bnot )\bopen to (?:proposals|offers|quotes)\b|\b(?:budget|price)\b(?:(?!\bno[tn]\b|n['’]t\b)[^.\n]){0,20}\bnegotiable\b/i;
 
 // "Make it modern" is vague. "A simple page that lists our terms, linked from the footer" is not:
 // in a sentence this long, a describing word doesn't hide what is being asked for.
