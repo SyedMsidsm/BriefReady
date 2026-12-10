@@ -5,7 +5,8 @@ import { SYSTEM_PROMPT, userPrompt } from "./prompt";
 
 const ENDPOINT = "https://api.prod.adaptionlabs.ai/api/v1/chat/completions";
 
-export const adaptionModel = () => process.env.ADAPTION_MODEL || "qwen3.5-397b";
+// The fastest model that answered in time in testing; the Part 5 bake-off settles the choice.
+export const adaptionModel = () => process.env.ADAPTION_MODEL || "deepseek-v4-flash";
 
 async function complete(messages: { role: string; content: string }[]): Promise<string> {
   const key = process.env.ADAPTION_API_KEY;
@@ -30,6 +31,8 @@ async function complete(messages: { role: string; content: string }[]): Promise<
   if (!response.ok) throw new Error(`Adaption answered ${response.status}`);
 
   const data = await response.json().catch(() => null);
+  if (data?.choices?.[0]?.finish_reason === "length")
+    console.error("analyze: AI answer was cut off at the output limit");
   return data?.choices?.[0]?.message?.content ?? "";
 }
 
@@ -51,6 +54,9 @@ export async function extract(maskedText: string): Promise<{ output: ModelOutput
   ];
   const first = parse(await complete(messages));
   if (first.success) return { output: first.data, retries: 0 };
+  // Field names and error codes only: never the client's text.
+  const problems = first.error.issues.slice(0, 3).map((i) => `${i.path.join(".") || "answer"} ${i.code}`);
+  console.error(`analyze: invalid AI output, retrying (${problems.join(", ")})`);
 
   const correction = `Your last answer was invalid:\n${z.prettifyError(first.error)}\nReply with valid JSON only.`;
   const second = parse(await complete([...messages, { role: "user", content: correction }]));
