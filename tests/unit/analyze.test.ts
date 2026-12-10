@@ -101,7 +101,10 @@ describe("POST /api/analyze", () => {
     const result = await response.json();
     expect(response.status).toBe(200);
     expect(result.meta.aiUsed).toBe(false);
-    expect(result.items).toEqual([]);
+    // The checklist and questions still work without the AI; nothing is claimed as known.
+    expect(new Set(result.items.map((i: { label: string }) => i.label))).toEqual(new Set(["missing"]));
+    expect(result.questions.length).toBeGreaterThan(5);
+    expect(result.brief).toEqual({});
     expect(result.vague[0].term).toBe("modern");
   });
 

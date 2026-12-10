@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { assemble } from "../../../lib/assemble";
 import { adaptionModels, extractWithFallback } from "../../../lib/llm/adaption";
 import { PROMPT_VERSION } from "../../../lib/llm/prompt";
 import type { Analysis } from "../../../lib/schema";
@@ -40,7 +41,9 @@ export async function POST(request: Request) {
   const started = Date.now();
 
   const ai = await extractWithFallback(text);
-  const items = ai ? verifyItems(text, ai.output.items) : [];
+  const aiItems = ai ? verifyItems(text, ai.output.items) : null;
+  const projectType = ai?.output.projectType ?? "general";
+  const vague = detectVague(text);
   const latencyMs = Date.now() - started;
   const model = ai?.model ?? adaptionModels()[0];
   console.log(`analyze: ${text.length} chars, ${latencyMs} ms, ${ai ? model : "no AI"}`);
@@ -48,13 +51,10 @@ export async function POST(request: Request) {
   const analysis: Analysis = {
     id: crypto.randomUUID(),
     createdAt: new Date().toISOString(),
-    projectType: ai?.output.projectType ?? "general",
+    projectType,
     maskedText: text,
-    items,
-    vague: detectVague(text),
-    brief: {},
-    deliverables: [],
-    questions: [],
+    vague,
+    ...assemble(projectType, aiItems, vague),
     conflicts: [],
     meta: {
       provider: "adaption",
@@ -62,8 +62,8 @@ export async function POST(request: Request) {
       latencyMs,
       aiUsed: ai !== null,
       cached: false,
-      quotesChecked: items.length,
-      downgraded: items.filter((item) => item.rejectedQuote !== undefined).length,
+      quotesChecked: aiItems?.length ?? 0,
+      downgraded: aiItems?.filter((item) => item.rejectedQuote !== undefined).length ?? 0,
       retries: ai?.retries ?? 0,
       promptVersion: PROMPT_VERSION,
     },

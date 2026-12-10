@@ -50,7 +50,7 @@ export const LEXICON = [
     reason: "Unclear whether this is required.",
     question: "Is this required for launch, or optional?",
     terms: [
-      "maybe", "possibly", "if possible", "nice[ -]to[ -]have", "should be able to",
+      "maybe", "possibly", "probably", "if possible", "nice[ -]to[ -]have", "should be able to",
       "flexib(?:le|ility)",
     ],
   },

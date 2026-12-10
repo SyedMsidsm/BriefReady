@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { toPlainText } from "../../src/lib/export";
+import { assemble } from "../../src/lib/assemble";
 import { verifyItems } from "../../src/lib/verify/quote";
 
 /** One item as the AI might claim it, run through verification and the grounding rules. */
@@ -63,9 +63,9 @@ describe("the AI can't add numbers, dates or durations", () => {
     expect(check("Sometime next quarter.", "In 3 months", "unclear").summary).toBe("");
   });
 
-  test("the made-up detail is not copied", () => {
-    const copied = toPlainText([check("We need it soon.", "Deadline: 2 weeks")], []);
-    expect(copied).toBe('UNCLEAR\n- Deadline: client said "We need it soon."');
+  test("the made-up detail reaches neither the brief nor the questions", () => {
+    const report = assemble("general", [check("We need it soon.", "Deadline: 2 weeks")], []);
+    expect(JSON.stringify([report.brief, report.questions])).not.toContain("2 weeks");
   });
 });
 
