@@ -1,27 +1,15 @@
 "use client";
 
 // The result screen: the client's request on the left, what we make of it on the right.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { briefDecisions, briefText, questionsText } from "../lib/export";
+import { bothText, briefText, questionsText } from "../lib/export";
 import { segments } from "../lib/highlight";
-import type { Masked } from "../lib/mask";
 import { DECISION_NAMES, LABELS, PROJECT_NAMES } from "../lib/names";
-import type { Analysis, Item, Label, VagueHit } from "../lib/schema";
-
-export interface Sent {
-  text: string;
-  masked: Masked[];
-  vague: VagueHit[];
-}
-
-export type Report = Pick<Analysis, "projectType" | "items" | "brief" | "deliverables" | "questions"> & {
-  meta: Pick<Analysis["meta"], "aiUsed" | "quotesChecked">;
-};
-
-export const button =
-  "cursor-pointer rounded-control border px-4 py-2 font-semibold disabled:cursor-default disabled:opacity-50";
-export const primary = `${button} border-ink bg-ink text-surface`;
+import type { Item, Label, Report, Sent } from "../lib/schema";
+import { BriefPanel, type Edit } from "./brief-panel";
+import { QuestionsPanel } from "./questions-panel";
+import { primary, secondary } from "./styles";
 
 const BADGES: Record<Label, { icon: string; name: string; style: string }> = {
   confirmed: { icon: "✓", name: "Confirmed", style: "bg-confirmed-bg text-confirmed" },
@@ -59,8 +47,21 @@ function show(elements: Element[]) {
 
 const showQuote = (id: string) => show([...document.querySelectorAll(`[data-items~="${id}"]`)]);
 
-export function Review({ sent, report, onRetry }: { sent: Sent; report: Report | null; onRetry: () => void }) {
+export function Review({
+  sent,
+  report,
+  onEdit,
+  onRetry,
+}: {
+  sent: Sent;
+  report: Report | null;
+  onEdit: Edit;
+  onRetry: () => void;
+}) {
   const [tab, setTab] = useState<Tab>("review");
+  const heading = useRef<HTMLHeadingElement>(null);
+  // The button that was pressed is gone, so keyboard and screen reader users start here.
+  useEffect(() => heading.current?.focus(), []);
 
   function showItem(id: string) {
     flushSync(() => setTab("review"));
@@ -72,11 +73,13 @@ export function Review({ sent, report, onRetry }: { sent: Sent; report: Report |
 
   return (
     <main className="lg:grid lg:min-h-[calc(100vh-53px)] lg:grid-cols-[42%_1fr]">
-      <h1 className="sr-only">Check of the client request</h1>
+      <h1 ref={heading} tabIndex={-1} className="sr-only">
+        Check of the client request
+      </h1>
       <Source sent={sent} items={report?.items ?? []} onPick={showItem} />
       <div className="w-full max-w-[820px] min-w-0 p-4 md:px-8 md:py-6">
         {report ? (
-          <Results report={report} tab={tab} setTab={setTab} onRetry={onRetry} />
+          <Results report={report} tab={tab} setTab={setTab} onEdit={onEdit} onRetry={onRetry} />
         ) : (
           <>
             <p className="text-sm text-muted">
@@ -162,30 +165,46 @@ function Results({
   report,
   tab,
   setTab,
+  onEdit,
   onRetry,
 }: {
   report: Report;
   tab: Tab;
   setTab: (tab: Tab) => void;
+  onEdit: Edit;
   onRetry: () => void;
 }) {
-  const { projectType, items, brief, deliverables, questions, meta } = report;
+  const { projectType, items, questions, meta } = report;
   const [allQuestions, setAllQuestions] = useState(false);
-  const [toast, setToast] = useState("");
+  const [markdown, setMarkdown] = useState(false);
+  const [toast, setToast] = useState<{ message: string; undo?: () => void } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const shown = allQuestions ? questions : questions.slice(0, TOP_QUESTIONS);
   const rejected = items.filter((item) => item.rejectedQuote !== undefined);
 
+  function notify(message: string, undo?: () => void) {
+    setToast({ message, undo });
+    clearTimeout(timer.current);
+    // Longer when there is something to undo.
+    timer.current = setTimeout(() => setToast(null), undo ? 8000 : 2000);
+  }
+
   async function copy(text: string, done: string) {
-    let message = done;
     try {
       await navigator.clipboard.writeText(text);
+      notify(done);
     } catch {
-      message = "Your browser blocked copying";
+      notify("Your browser blocked copying");
     }
-    setToast(message);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setToast(""), 2000);
+  }
+
+  function deleteQuestion(index: number) {
+    const removed = questions[index];
+    onEdit((r) => ({ ...r, questions: r.questions.filter((q) => q.id !== removed.id) }));
+    notify("Question deleted", () => {
+      onEdit((r) => ({ ...r, questions: r.questions.toSpliced(index, 0, removed) }));
+      setToast(null);
+    });
   }
 
   const checked = (
@@ -294,61 +313,16 @@ function Results({
       </div>
 
       <div role="tabpanel" id="panel-brief" aria-labelledby="tab-brief" hidden={tab !== "brief"}>
-        <p className="text-sm text-muted">
-          Built only from Confirmed points, in the client&apos;s words. Everything else reads “To be confirmed”.
-        </p>
-        <dl className="mt-2">
-          {briefDecisions(projectType, brief).map((decision) => (
-            <div key={decision} className="grid gap-x-3 border-b border-line py-2.5 sm:grid-cols-[150px_1fr]">
-              <dt className="font-semibold">{DECISION_NAMES[decision]}</dt>
-              <dd className={brief[decision] ? "font-serif" : "text-muted italic"}>
-                {brief[decision] ?? "To be confirmed"}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        {deliverables.length > 0 && (
-          <>
-            <h3 className="mt-6 mb-1 font-bold">Deliverables</h3>
-            <ul>
-              {deliverables.map((deliverable, index) => (
-                <li key={index} className="py-1">
-                  {deliverable.confirmed ? (
-                    <label className="flex gap-2">
-                      <input type="checkbox" />
-                      <span className="font-serif">{deliverable.text}</span>
-                    </label>
-                  ) : (
-                    <span className="text-muted italic">{deliverable.text}</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+        <BriefPanel report={report} onEdit={onEdit} />
       </div>
 
       <div role="tabpanel" id="panel-questions" aria-labelledby="tab-questions" hidden={tab !== "questions"}>
         <p className="text-sm text-muted">
           {questions.length
-            ? "Most-often-missing first, based on our study of 20 real job posts."
-            : "Nothing left to ask: every point is confirmed."}
+            ? "Most-often-missing first, based on our study of 20 real job posts. Edit, reorder or delete before copying."
+            : "No questions to send."}
         </p>
-        <ol className="mt-2 list-decimal pl-6">
-          {shown.map((question) => (
-            <li key={question.id} className="border-b border-line py-3 marker:font-semibold">
-              {question.text}
-              <p className="mt-1 text-sm text-muted">
-                {question.priority === 1 && (
-                  <>
-                    <span className="font-semibold text-missing">High priority</span> ·{" "}
-                  </>
-                )}
-                {question.reason}
-              </p>
-            </li>
-          ))}
-        </ol>
+        <QuestionsPanel shown={shown} onEdit={onEdit} onDelete={deleteQuestion} />
         {questions.length > TOP_QUESTIONS && (
           <button
             type="button"
@@ -360,31 +334,42 @@ function Results({
         )}
       </div>
 
-      <div className="sticky bottom-0 mt-6 flex flex-wrap gap-2 border-t border-line bg-paper py-3">
-        {questions.length > 0 && (
+      <div className="sticky bottom-0 mt-6 flex flex-wrap items-center gap-2 border-t border-line bg-paper py-3">
+        {shown.length > 0 && (
           <button type="button" onClick={() => copy(questionsText(shown), "Questions copied")} className={primary}>
             Copy questions
           </button>
         )}
+        <button type="button" onClick={() => copy(briefText(report, markdown), "Brief copied")} className={secondary}>
+          Copy brief
+        </button>
         <button
           type="button"
-          onClick={() =>
-            copy(
-              [briefText(report), shown.length ? `QUESTIONS\n${questionsText(shown)}` : ""].filter(Boolean).join("\n\n"),
-              "Brief and questions copied",
-            )
-          }
-          className={`${button} border-line bg-surface`}
+          onClick={() => copy(bothText(report, shown, markdown), "Brief and questions copied")}
+          className={secondary}
         >
-          Copy brief + questions
+          Copy both
         </button>
+        <label className="flex cursor-pointer items-center gap-1.5 text-sm text-muted">
+          <input type="checkbox" checked={markdown} onChange={(e) => setMarkdown(e.target.checked)} />
+          as Markdown
+        </label>
       </div>
-      <p
+      <div
         role="status"
-        className={toast ? "fixed bottom-20 left-1/2 -translate-x-1/2 rounded-control bg-ink px-4 py-2 text-surface" : "sr-only"}
+        className={
+          toast
+            ? "fixed bottom-24 left-1/2 flex -translate-x-1/2 items-center gap-4 rounded-control bg-ink px-4 py-2 whitespace-nowrap text-surface"
+            : "sr-only"
+        }
       >
-        {toast}
-      </p>
+        {toast?.message}
+        {toast?.undo && (
+          <button type="button" onClick={toast.undo} className="cursor-pointer font-semibold underline">
+            Undo
+          </button>
+        )}
+      </div>
     </>
   );
 }

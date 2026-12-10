@@ -1,45 +1,60 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { assemble } from "../lib/assemble";
+import { saveDraft, type Draft } from "../lib/drafts";
 import { EXAMPLES } from "../lib/examples";
 import { isLikelyEnglish } from "../lib/language";
 import { mask } from "../lib/mask";
 import { LABELS } from "../lib/names";
+import type { Report, Sent } from "../lib/schema";
+import { MAX_FILE_CHARS } from "../lib/upload";
 import { detectVague } from "../lib/vague/detect";
-import { Badge, button, primary, Review, type Report, type Sent } from "./review";
+import { PasteBox, type LoadedFile } from "./paste-box";
+import { Recent } from "./recent";
+import { Badge, Review } from "./review";
+import { primary, secondary } from "./styles";
 
 const MIN = 20;
-const MAX = 6000;
+const MAX_TYPED = 6000;
 
 const MEANINGS = { confirmed: "stated clearly", unclear: "mentioned, but vague", missing: "not mentioned" };
 
-function problemWith(text: string) {
+function problemWith(text: string, max: number) {
   if (!text) return "";
   if (text.length < MIN) return "Add a little more: at least 20 characters.";
-  if (text.length > MAX)
-    return `This is ${text.length.toLocaleString("en")} characters; the limit is 6,000. Paste the part that describes the project.`;
+  if (text.length > max)
+    return `This is ${text.length.toLocaleString("en")} characters; the limit is ${max.toLocaleString("en")}. Paste the part that describes the project.`;
   if (!isLikelyEnglish(text)) return "BriefReady checks English requests only for now.";
   return "";
 }
 
 export function Checker() {
   const [input, setInput] = useState("");
+  const [file, setFile] = useState<LoadedFile | null>(null);
   const [sent, setSent] = useState<Sent | null>(null);
   const [report, setReport] = useState<Report | null>(null); // null while the AI is working
+  const [draftId, setDraftId] = useState("");
   const [returned, setReturned] = useState(false);
   const latest = useRef(0); // ignores answers to requests the user has moved on from
 
+  const max = file ? MAX_FILE_CHARS : MAX_TYPED;
   const length = input.trim().length;
-  const problem = problemWith(input.trim());
+  const problem = problemWith(input.trim(), max);
 
-  async function check(raw: string) {
+  // Every result, and every edit to it, is kept in this browser.
+  useEffect(() => {
+    if (sent && report) saveDraft({ id: draftId, savedAt: new Date().toISOString(), sent, report });
+  }, [draftId, sent, report]);
+
+  async function check(raw: string, limit: number, id: string = crypto.randomUUID()) {
     const trimmed = raw.trim();
-    if (!trimmed || problemWith(trimmed)) return;
+    if (!trimmed || problemWith(trimmed, limit)) return;
     const mine = ++latest.current;
     // Contact details are hidden here, before anything leaves the browser.
     const { text, masked } = mask(trimmed);
     const vague = detectVague(text);
+    setDraftId(id);
     setSent({ text, masked, vague });
     setReport(null);
     let answer: Report | undefined;
@@ -55,11 +70,17 @@ export function Checker() {
     }
     if (mine !== latest.current) return;
     setReport(
-      answer ?? {
-        projectType: "general",
-        ...assemble("general", null, vague),
-        meta: { aiUsed: false, quotesChecked: 0 },
-      },
+      answer
+        ? // Only what the screen needs, so the saved draft stays small.
+          {
+            projectType: answer.projectType,
+            items: answer.items,
+            brief: answer.brief,
+            deliverables: answer.deliverables,
+            questions: answer.questions,
+            meta: { aiUsed: answer.meta.aiUsed, quotesChecked: answer.meta.quotesChecked },
+          }
+        : { projectType: "general", ...assemble("general", null, vague), meta: { aiUsed: false, quotesChecked: 0 } },
     );
   }
 
@@ -67,6 +88,15 @@ export function Checker() {
     latest.current++;
     setSent(null);
     setReturned(true);
+  }
+
+  function reopen(draft: Draft) {
+    latest.current++;
+    setDraftId(draft.id);
+    setInput(draft.sent.text);
+    setFile(null);
+    setSent(draft.sent);
+    setReport(draft.report);
   }
 
   return (
@@ -77,11 +107,14 @@ export function Checker() {
           <b className="text-ink">1</b> Paste a client request · <b className="text-ink">2</b> Check what&apos;s
           confirmed, unclear or missing · <b className="text-ink">3</b> Send the questions
         </span>
-        {sent && (
-          <button type="button" onClick={startAgain} className={`${button} ml-auto border-line py-1 text-sm`}>
-            New request
-          </button>
-        )}
+        <div className="ml-auto flex gap-2">
+          <Recent onOpen={reopen} />
+          {sent && (
+            <button type="button" onClick={startAgain} className={`${secondary} py-1 text-sm`}>
+              New request
+            </button>
+          )}
+        </div>
       </header>
 
       <p role="status" className="sr-only">
@@ -89,7 +122,13 @@ export function Checker() {
       </p>
 
       {sent ? (
-        <Review sent={sent} report={report} onRetry={() => check(input)} />
+        <Review
+          key={draftId}
+          sent={sent}
+          report={report}
+          onEdit={(change) => setReport((current) => current && change(current))}
+          onRetry={() => check(input, MAX_FILE_CHARS, draftId)}
+        />
       ) : (
         <main className="mx-auto my-12 max-w-[720px] px-4 md:px-6">
           <h1 className="mb-2 text-2xl leading-tight font-bold tracking-tight">
@@ -107,26 +146,24 @@ export function Checker() {
             ))}
           </ul>
 
-          <label htmlFor="request" className="mb-2 block font-semibold">
-            Client request
-          </label>
-          <textarea
-            id="request"
+          <PasteBox
             value={input}
+            file={file}
             autoFocus={returned}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) check(input);
+            onChange={setInput}
+            onFile={(loaded, text) => {
+              setFile(loaded);
+              setInput(text);
             }}
-            aria-describedby="request-problem request-help"
-            placeholder="Paste the email, chat message or job post here…"
-            className="min-h-[220px] w-full resize-y rounded-control border border-line bg-surface p-3 font-serif text-lg"
+            onSubmit={() => check(input, max)}
           />
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            <button type="button" onClick={() => check(input)} disabled={!length || !!problem} className={primary}>
+            <button type="button" onClick={() => check(input, max)} disabled={!length || !!problem} className={primary}>
               Check request
             </button>
-            <span className="text-sm text-muted">{length.toLocaleString("en")} / 6,000 · Ctrl+Enter</span>
+            <span className="text-sm text-muted">
+              {length.toLocaleString("en")} / {max.toLocaleString("en")} · Ctrl+Enter
+            </span>
           </div>
           <p id="request-problem" aria-live="polite" className="mt-2 text-unclear">
             {problem}
@@ -144,10 +181,11 @@ export function Checker() {
                   key={example.name}
                   type="button"
                   onClick={() => {
+                    setFile(null);
                     setInput(example.text);
-                    check(example.text);
+                    check(example.text, MAX_TYPED);
                   }}
-                  className={`${button} border-line bg-surface py-1 text-sm`}
+                  className={`${secondary} py-1 text-sm`}
                 >
                   {example.name}
                 </button>

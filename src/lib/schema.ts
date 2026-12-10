@@ -1,5 +1,6 @@
 // The data shapes from SPEC section 5.
 import { z } from "zod";
+import type { Masked } from "./mask";
 
 export type Label = "confirmed" | "unclear" | "missing";
 
@@ -83,7 +84,7 @@ export interface Analysis {
   items: Item[];
   vague: VagueHit[];
   brief: Brief;
-  deliverables: { text: string; confirmed: boolean }[];
+  deliverables: { text: string; confirmed: boolean; done?: boolean }[]; // `done` is ticked by the user
   questions: Question[];
   conflicts: Conflict[]; // always [] until Round 3
   meta: {
@@ -98,3 +99,15 @@ export interface Analysis {
     promptVersion: string;
   };
 }
+
+/** What the browser sent: the masked text, what was hidden, and the instant rule check. */
+export interface Sent {
+  text: string;
+  masked: Masked[];
+  vague: VagueHit[];
+}
+
+/** The part of an analysis the screen shows, and the user can edit. */
+export type Report = Pick<Analysis, "projectType" | "items" | "brief" | "deliverables" | "questions"> & {
+  meta: Pick<Analysis["meta"], "aiUsed" | "quotesChecked">;
+};

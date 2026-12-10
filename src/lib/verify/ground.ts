@@ -27,6 +27,10 @@ function facts(text: string): string[] {
   }).filter(Boolean);
 }
 
+// "we haven't written the text yet" or "budget not decided" is not an answer.
+const UNSETTLED =
+  /\b(?:no|not|never|\w+n['’]t)\b[^.!?]{0,40}\byet\b|\bnot (?:sure|decided|certain)\b|\b(?:haven|hasn)['’]t decided\b|\bto be (?:decided|confirmed|determined)\b|\bTB[CD]\b/i;
+
 export function ground(item: Item, vague: VagueHit[]): Item {
   const { quote } = item;
   if (!quote) return item;
@@ -38,6 +42,10 @@ export function ground(item: Item, vague: VagueHit[]): Item {
   if (claimed.some((fact) => !said.has(fact))) {
     // The summary is dropped, so the made-up detail is never shown or copied.
     return { ...item, label: "unclear", summary: "", reason: "Summary adds a detail not in the client's words" };
+  }
+
+  if (item.label === "confirmed" && UNSETTLED.test(quote.text)) {
+    return { ...item, label: "unclear", reason: "The client says this isn't settled yet" };
   }
 
   // Vague wins: the AI can't call something Confirmed that the rules flag as vague.

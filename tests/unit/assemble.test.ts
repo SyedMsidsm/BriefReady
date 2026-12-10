@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { assemble } from "../../src/lib/assemble";
 import { CHECKLISTS } from "../../src/lib/checklist";
-import { briefText, questionsText } from "../../src/lib/export";
+import { bothText, briefText, questionsText } from "../../src/lib/export";
 import { segments } from "../../src/lib/highlight";
 import { detectVague } from "../../src/lib/vague/detect";
 import { verifyItems } from "../../src/lib/verify/quote";
@@ -46,8 +46,20 @@ describe("brief", () => {
     expect(report.brief).toEqual({ features: "Customers pay online", budget: "Budget is $600" });
   });
 
+  const full = { projectType: "website" as const, ...report, meta: { aiUsed: true, quotesChecked: 4 } };
+
+  test("copies the user's edits, as Markdown if asked", () => {
+    const edited = { ...full, brief: { ...full.brief, budget: "$700, agreed by phone", features: "  " } };
+    const markdown = bothText(edited, full.questions.slice(0, 1), true);
+    expect(markdown).toContain("# Project brief: Website");
+    expect(markdown).toContain("- **Budget:** $700, agreed by phone");
+    expect(markdown).toContain("- **Features:** To be confirmed"); // emptied by the user
+    expect(markdown).toContain("- [ ] Customers pay online");
+    expect(markdown).toContain("## Questions\n\n1. ");
+  });
+
   test("copies everything else as To be confirmed", () => {
-    const text = briefText({ projectType: "website", ...report });
+    const text = briefText(full);
     expect(text).toContain("PROJECT BRIEF: Website");
     expect(text).toContain("Budget: Budget is $600");
     expect(text).toContain("Deadline: To be confirmed");

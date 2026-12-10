@@ -34,6 +34,21 @@ describe("vague wording is never Confirmed", () => {
   });
 });
 
+describe("something not settled yet is never Confirmed", () => {
+  test.each([
+    "Our logo is ready but we haven't written the text yet",
+    "We don’t have a domain yet",
+    "The budget is not decided",
+    "Launch date to be confirmed",
+  ])("%s", (request) => {
+    expect(check(request, "Stated")).toMatchObject({ label: "unclear", reason: "The client says this isn't settled yet" });
+  });
+
+  test.each(["We do not need a blog.", "The text is ready. Photos come later."])("%s", (request) => {
+    expect(check(request, "Stated").label).toBe("confirmed");
+  });
+});
+
 describe("the AI can't add numbers, dates or durations", () => {
   test.each([
     ["We need it soon.", "Deadline: 2 weeks"],
