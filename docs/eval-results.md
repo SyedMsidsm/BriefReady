@@ -52,3 +52,21 @@ instructions was also tried, and dropped because it scored no better. So was cha
 - The rules were designed from mistakes on the other 5 posts (the tuning set). But the 15 had
   already been scored, and their differences listed once, before the rules were written. They
   are not perfectly unseen, so read 77% as a little optimistic.
+
+## Check on 15 new posts
+
+Fetched on 11 December, after the rules were finished: the first 8 website and 7 app posts in
+Freelancer.com's listing order, skipping testing, sales, SEO, audit and bug-fix jobs, reposts,
+and very short or long posts. They were labelled before the app saw them, **by the AI coding
+assistant that wrote the rules, not by a person**. No code was changed afterwards.
+
+| Measure | 3 runs |
+|---|---|
+| Labels matching | **69% average** (70%, 71%, 65%) |
+| Said Confirmed where the label said Missing | 0, 0, 0 |
+| Requests answered | 45 of 45 |
+| Median time | 5.4 to 6.8 s |
+
+Known fault found here: the AI sometimes adds a deadline or revisions point the client never
+mentioned ("No deadline mentioned"), with an unrelated quote, and the app shows it as Unclear.
+This is about 3 in 10 of the differences.
