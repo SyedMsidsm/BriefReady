@@ -3,21 +3,36 @@
 import { buildBrief, buildDeliverables } from "./brief";
 import { addMissing } from "./checklist";
 import { buildQuestions } from "./questions";
-import type { Item, ProjectType, VagueHit } from "./schema";
+import type { DecisionKey, Item, ProjectType, VagueHit } from "./schema";
 
-// The model reads a sign-off ("Thanks, Priya") as the approver, so the quote has to say so.
-const ABOUT_APPROVAL = /approv|decid|decision|sign(?:s|ed)?[ -]off|final say|review/i;
-const isSignOff = ({ decision, quote }: Item) =>
-  decision === "approver" && !!quote && !ABOUT_APPROVAL.test(quote.text);
-
-// It also files any mention of text under "content owner", so the quote has to say who has it.
-const ABOUT_SUPPLY = /\b(?:suppl|provid|send|shar|giv|writ|creat|licen[cs]|placeholder)\w*|\b(?:have|has|ready)\b/i;
-const namesNoSupplier = ({ decision, quote }: Item) =>
-  decision === "content_owner" && !!quote && !ABOUT_SUPPLY.test(quote.text);
+// The AI sometimes adds a point the client never raised ("No deadline mentioned") and pins an
+// unrelated sentence on it. For these decisions the quoted words have to be about the subject.
+const ABOUT: Partial<Record<DecisionKey, RegExp>> = {
+  // A sign-off ("Thanks, Priya") doesn't name an approver.
+  approver: /approv|decid|decision|sign(?:s|ed)?[ -]off|final say|review/i,
+  // A mention of text doesn't say who has it.
+  content_owner: /\b(?:suppl|provid|send|shar|giv|writ|creat|licen[cs]|placeholder)\w*|\b(?:have|has|ready)\b/i,
+  deadline: new RegExp(
+    "\\b(?:dead ?lines?|time ?lines?|time ?frames?|timing|turn ?around|schedul\\w*|how long|(?:completion|delivery) time|" +
+      "asap|urgent\\w*|immediate\\w*|right away|soon\\w*|quick\\w*|fast|rush\\w*|" +
+      "date|today|tonight|tomorrow|weekend|weeks?|months?|days|hours|\\d+[\\s-]*(?:day|hour|week|month)s?|" +
+      "(?:mon|tues|wednes|thurs|fri|satur|sun)day|january|february|march|april|june|july|august|" +
+      "september|october|november|december|may \\d+|\\d+ may|\\d+(?:st|nd|rd|th)|" +
+      "(?:by|before) (?:the )?end|(?:it|this|site|app|live|ready|done|finished|launch\\w*) (?:by|before))\\b",
+    "i",
+  ),
+  revisions: new RegExp(
+    "\\b(?:revis\\w*|chang\\w*|amend\\w*|correct\\w*|fix\\w*|bugs?|tweak\\w*|iterat\\w*|rounds?|" +
+      "feedback|adjust\\w*|modif\\w*|rework\\w*|refine\\w*|warranty|post[- ]launch|(?:ongoing|free) support|" +
+      "until (?:i|we)\\b[^.]{0,20}(?:happy|satisfied))\\b",
+    "i",
+  ),
+};
+const offTopic = ({ decision, quote }: Item) => !!quote && ABOUT[decision]?.test(quote.text) === false;
 
 /** `aiItems` is null when the AI didn't answer. */
 export function assemble(projectType: ProjectType, aiItems: Item[] | null, vague: VagueHit[]) {
-  const found = (aiItems ?? []).filter((item) => !isSignOff(item) && !namesNoSupplier(item));
+  const found = (aiItems ?? []).filter((item) => !offTopic(item));
   const items = addMissing(projectType, found, aiItems !== null);
   return {
     items,

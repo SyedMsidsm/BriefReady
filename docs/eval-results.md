@@ -67,6 +67,20 @@ assistant that wrote the rules, not by a person**. No code was changed afterward
 | Requests answered | 45 of 45 |
 | Median time | 5.4 to 6.8 s |
 
-Known fault found here: the AI sometimes adds a deadline or revisions point the client never
-mentioned ("No deadline mentioned"), with an unrelated quote, and the app shows it as Unclear.
-This is about 3 in 10 of the differences.
+## Fix for invented points
+
+The new posts showed a fault: the AI sometimes adds a deadline or revisions point the client
+never mentioned ("No deadline mentioned"), pins an unrelated sentence on it, and the app showed
+it as Unclear. Now such a point counts only if the quoted words are about time or changes.
+
+One set of AI answers, scored with the rules before and after:
+
+| Posts | Before | After |
+|---|---|---|
+| 15 held-out study posts | 77% | **80%** |
+| 15 new posts | 71% | **84%** |
+
+No point that the labels say was mentioned is lost. The new posts are where the fault was found,
+so 84% is not a score on unseen posts; 69% above is. In this set of answers, before and after,
+one new post showed Confirmed where the label said Missing (a sentence about owning the source
+code, read as saying who supplies the content).

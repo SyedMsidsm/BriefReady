@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { assemble } from "../../src/lib/assemble";
+import type { DecisionKey } from "../../src/lib/schema";
 import { verifyItems } from "../../src/lib/verify/quote";
 
 /** One item as the AI might claim it, run through verification and the grounding rules. */
@@ -69,8 +70,39 @@ describe("something not settled yet is never Confirmed", () => {
 });
 
 /** One Confirmed claim about `quote`, for a decision, within a request. */
-const claim = (decision: "pages_screens" | "budget" | "content_owner" | "features", quote: string, request = quote) =>
+const claim = (decision: DecisionKey, quote: string, request = quote) =>
   verifyItems(request, [{ decision, label: "confirmed", summary: "", quote, reason: "r" }]);
+
+describe("a point the AI invents is dropped, because its quote is about something else", () => {
+  const shown = (decision: DecisionKey, quote: string) =>
+    assemble("website", claim(decision, quote), []).items.find((i) => i.decision === decision)?.label;
+
+  test.each([
+    ["deadline", "Budget: €750-1500 EUR"],
+    ["deadline", "Budget: ₹750-1250 INR / hour"],
+    ["deadline", "I'd like to discuss the feasibility"],
+    ["revisions", "I'd like to discuss the feasibility"],
+    ["revisions", "Please provide examples of similar work done."],
+  ] as const)("%s: %s", (decision, quote) => {
+    expect(shown(decision, quote)).toBe("missing");
+  });
+
+  test.each([
+    ["deadline", "We need it within 2 weeks"],
+    ["deadline", "We want to launch before 1 March"],
+    ["deadline", "Can you get it done quickly?"],
+    ["deadline", "Please share your estimated timeline"],
+    ["deadline", "Let’s discuss timelines"],
+    ["deadline", "Estimated delivery time"],
+    ["deadline", "No big rush"],
+    ["deadline", "It has to be ready by the 5th"],
+    ["revisions", "that includes two rounds of changes"],
+    ["revisions", "30-day post-launch bug-fix support"],
+    ["revisions", "I expect revisions until we are happy"],
+  ] as const)("keeps %s: %s", (decision, quote) => {
+    expect(shown(decision, quote)).not.toBe("missing");
+  });
+});
 
 describe("a range of pages is not a number of pages", () => {
   test.each([
