@@ -68,6 +68,57 @@ describe("something not settled yet is never Confirmed", () => {
   });
 });
 
+/** One Confirmed claim about `quote`, for a decision, within a request. */
+const claim = (decision: "pages_screens" | "budget" | "content_owner" | "features", quote: string, request = quote) =>
+  verifyItems(request, [{ decision, label: "confirmed", summary: "", quote, reason: "r" }]);
+
+describe("a range of pages is not a number of pages", () => {
+  test.each([
+    "Build a 3–5 page website with Home, About, Services, Contact and one more",
+    "I expect the site to be just three - four pages including a dedicated contact page",
+    "We need two or three pages for the whole thing including a separate contact page",
+  ])("%s", (request) => {
+    expect(claim("pages_screens", request)[0]).toMatchObject({ label: "unclear", reason: "The number of pages isn't fixed" });
+  });
+
+  test("an exact number stays Confirmed", () => {
+    expect(claim("pages_screens", "We need four pages: Home, About, Services and Contact")[0].label).toBe("confirmed");
+  });
+});
+
+test("a listed price is not Confirmed when the client says the price is open", () => {
+  const request = "Budget\nOpen to proposals (fixed price)\n\nBudget: $10-30 USD";
+  expect(claim("budget", "Budget: $10-30 USD", request)[0]).toMatchObject({ label: "unclear" });
+  expect(claim("budget", "Budget: $10-30 USD")[0].label).toBe("confirmed");
+});
+
+describe("content owner needs to say who has the content", () => {
+  test("a task that mentions text doesn't say who supplies it", () => {
+    const items = assemble("website", claim("content_owner", "Small text corrections must be worked into both pages"), []).items;
+    expect(items.find((i) => i.decision === "content_owner")?.label).toBe("missing");
+  });
+
+  test.each(["I will provide all the text", "We have the photos ready", "You write the copy"])("%s", (request) => {
+    const items = assemble("website", claim("content_owner", request), []).items;
+    expect(items.find((i) => i.decision === "content_owner")?.label).toBe("confirmed");
+  });
+});
+
+describe("an app's screens", () => {
+  const screens = (type: "mobile_app" | "website") =>
+    assemble(type, claim("features", "Users can add expenses and see totals"), []).items.find(
+      (i) => i.decision === "pages_screens",
+    )?.label;
+
+  test("are Unclear, not Missing, once features are described", () => {
+    expect(screens("mobile_app")).toBe("unclear");
+  });
+
+  test("a website with no pages listed is still Missing them", () => {
+    expect(screens("website")).toBe("missing");
+  });
+});
+
 describe("the AI can't add numbers, dates or durations", () => {
   test.each([
     ["We need it soon.", "Deadline: 2 weeks"],

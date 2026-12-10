@@ -29,15 +29,22 @@ const NOT_MENTIONED: Record<DecisionKey, string> = {
 /** Adds a Missing item for each decision on the checklist that no item covers. */
 export function addMissing(projectType: ProjectType, items: Item[], aiUsed: boolean): Item[] {
   const covered = new Set(items.map((item) => item.decision));
+  // An app with clear features does have screens; the client just hasn't listed them.
+  const screensImplied =
+    projectType === "mobile_app" && items.some((i) => i.decision === "features" && i.label === "confirmed");
   const missing = CHECKLISTS[projectType]
     .filter((decision) => !covered.has(decision))
-    .map((decision): Item => ({
-      id: `missing-${decision}`,
-      decision,
-      label: "missing",
-      summary: "",
-      reason: aiUsed ? NOT_MENTIONED[decision] : "Not checked, because the AI is unavailable",
-      origin: "checklist",
-    }));
+    .map((decision): Item => {
+      const implied = decision === "pages_screens" && screensImplied;
+      const reason = implied ? "Features are described, but the screens aren't listed" : NOT_MENTIONED[decision];
+      return {
+        id: `missing-${decision}`,
+        decision,
+        label: implied ? "unclear" : "missing",
+        summary: "",
+        reason: aiUsed ? reason : "Not checked, because the AI is unavailable",
+        origin: "checklist",
+      };
+    });
   return [...items, ...missing];
 }

@@ -31,6 +31,13 @@ function facts(text: string): string[] {
 const UNSETTLED =
   /\b(?:no|not|never|\w+n['’]t)\b[^.!?]{0,40}\byet\b|\bnot (?:sure|decided|certain)\b|\b(?:haven|hasn)['’]t decided\b|\bto be (?:decided|confirmed|determined)\b|\bTB[CD]\b/i;
 
+// "3–5 pages" doesn't say how many pages.
+const NUMBER = `(?:\\d+|${NUMBER_WORDS.join("|")})`;
+const PAGE_RANGE = new RegExp(`\\b${NUMBER}\\s*(?:-|–|—|to\\b|or\\b)\\s*${NUMBER}[\\s-]+(?:pages?|screens?)\\b`, "i");
+
+// A listed price isn't the budget if the client also says the price is open.
+const PRICE_OPEN = /\bopen to (?:proposals|offers|quotes)\b|\b(?:budget|price)\b[^.\n]{0,20}\bnegotiable\b/i;
+
 // "Make it modern" is vague. "A simple page that lists our terms, linked from the footer" is not:
 // in a sentence this long, a describing word doesn't hide what is being asked for.
 const DETAILED_WORDS = 12;
@@ -43,7 +50,7 @@ function leavesItOpen({ category }: VagueHit, decision: Item["decision"], quote:
   return quote.trim().split(/\s+/).length < DETAILED_WORDS;
 }
 
-export function ground(item: Item, vague: VagueHit[]): Item {
+export function ground(item: Item, vague: VagueHit[], request: string): Item {
   const { quote } = item;
   if (!quote) return item;
 
@@ -58,6 +65,14 @@ export function ground(item: Item, vague: VagueHit[]): Item {
 
   if (item.label === "confirmed" && UNSETTLED.test(quote.text)) {
     return { ...item, label: "unclear", reason: "The client says this isn't settled yet" };
+  }
+
+  if (item.label === "confirmed" && item.decision === "pages_screens" && PAGE_RANGE.test(quote.text)) {
+    return { ...item, label: "unclear", reason: "The number of pages isn't fixed" };
+  }
+
+  if (item.label === "confirmed" && item.decision === "budget" && PRICE_OPEN.test(request)) {
+    return { ...item, label: "unclear", reason: "The request also says the price is open" };
   }
 
   // Vague wins: the AI can't call something Confirmed that the rules flag as vague.

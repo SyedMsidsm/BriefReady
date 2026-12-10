@@ -30,6 +30,24 @@ Prompt version 2, one request at a time, 25 s limit per call (`npm run eval`).
   median time, which matters because the user has already waited by the time it is used.
   Checked with the main model deliberately broken: it answered a 5,957-character request in 4.8 s.
 
+## Checked again on real posts (Fri 11 Dec)
+
+The 5 tuning posts from the study, one run per model:
+
+| Model | Answered | Label agreement | Median time | Slowest |
+| --- | --- | --- | --- | --- |
+| glm-5.3-flash | 5/5 | 28/35 (80%) | 14.7 s | 19.4 s |
+| **deepseek-v4-flash** | 5/5 | 27/35 (77%) | 5.9 s | 9.9 s |
+| **gemma-4-26b-a4b-it** | 5/5 | 26/35 (74%) | 4.0 s | 20.0 s |
+| glm-5.2 | 5/5 | 25/35 (71%) | 8.3 s | 11.9 s |
+| qwen3.8-27b | 5/5 | 25/35 (71%) | 5.6 s | 6.3 s |
+| gemma-4-31b-it | 5/5 | 23/35 (66%) | 7.8 s | 8.9 s |
+| qwen3.5-397b | 4/5 | 21/35 (60%) | 13.0 s | 25.0 s |
+
+The choice stands. One run of 5 posts can't separate 80% from 77%, and `glm-5.3-flash` makes the
+user wait more than twice as long. Most models missed the same points, which is why the fix was
+in the code rules (`eval-results.md`).
+
 ## Change from the plan
 
 The plan had Claude as the second provider. The backup is a second Adaption model instead, so

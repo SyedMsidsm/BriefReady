@@ -9,42 +9,46 @@ npm run eval -- --set=held-out deepseek-v4-flash
 
 | Measure | First version (1 run) | Now (3 runs) |
 |---|---|---|
-| Labels matching the study's hand labels | 57% | **67% average** (66%, 70%, 66%) |
-| Said Confirmed where the study said Missing, out of 105 | 2 | 1, 2, 1 |
-| Requests answered | 15 of 15 | 15 of 15 in two runs, 14 in one (a 25 s timeout) |
-| Median time | 8.1 s | 9.1 to 9.6 s |
-
-The app falls back to a second model after a timeout; this script scores one model only.
+| Labels matching the study's hand labels | 57% | **77% average** (77%, 80%, 74%) |
+| Said Confirmed where the study said Missing, out of 105 | 2 | 1, 0, 1 |
+| Requests answered | 15 of 15 | 15 of 15 every time |
+| Median time | 8.1 s | 8.6 to 9.5 s |
 
 | Decision | First version | Now (average of 3) |
 |---|---|---|
-| Budget | 14/15 | 13.7/15 |
-| Features | 9/15 | 12.7/15 |
-| Deadline | 12/15 | 11/15 |
-| Definition of done | 6/15 | 11/15 |
-| Revisions | 9/15 | 9.3/15 |
-| Content owner | 5/15 | 8/15 |
-| Pages or screens | 5/15 | 4.7/15 |
-
-Pages or screens is the weakest: the study and the app draw the line between a named page and a
-described one differently.
+| Budget | 14/15 | 14/15 |
+| Features | 9/15 | 13/15 |
+| Content owner | 5/15 | 12/15 |
+| Deadline | 12/15 | 11.7/15 |
+| Definition of done | 6/15 | 10.7/15 |
+| Revisions | 9/15 | 10/15 |
+| Pages or screens | 5/15 | 9.7/15 |
 
 ## What changed
 
+All of these are rules in code, applied after the AI answers:
+
 1. A describing word ("simple", "clean", "modern") no longer turns a detailed sentence, 12 words
    or more, into Unclear. Hedges ("maybe"), amounts ("a few") and vague dates ("soon") still do.
-2. An item the AI returns with no quote now counts as not mentioned, not as a made-up quote.
+2. An item the AI returns with no quote counts as not mentioned, not as a made-up quote.
+3. A range of pages ("3–5 pages") is Unclear.
+4. A listed price is Unclear if the client also says the price is open ("open to proposals").
+5. "Content owner" counts only if the quoted words say who has or supplies the content.
+6. For an app with clear features but no list of screens, screens are Unclear, not Missing.
 
-Rewording the AI's instructions was also tried, and dropped because it scored no better.
+The first two took the score from 57% to 67%, and the other four to 77%. Rewording the AI's
+instructions was also tried, and dropped because it scored no better. So was changing the model
+(`model-bakeoff.md`).
 
 ## Method
 
 - The posts are public Freelancer.com listings: the client's brief plus the displayed budget.
   None contained names or contact details. Their text is not in this repository; the hand labels
   are (`tests/fixtures/requests/NN.expected.json`).
-- Labels were coded in the study sheet on 9 December, before the product was built.
+- The team leader labelled the posts, with some help from AI, on 9 December, before the product
+  was built.
 - A decision counts as Confirmed if the app shows any Confirmed item for it, else Unclear if it
   shows any Unclear item, else Missing.
-- The changes were designed and checked on the other 5 posts (the tuning set). The first run's
-  differences on the 15 had been printed before the changes were made, so those 15 are not
-  perfectly unseen.
+- The rules were designed from mistakes on the other 5 posts (the tuning set). But the 15 had
+  already been scored, and their differences listed once, before the rules were written. They
+  are not perfectly unseen, so read 77% as a little optimistic.

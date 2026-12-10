@@ -126,7 +126,7 @@ export function verifyItems(request: string, items: ModelOutput["items"]): Item[
   return items.filter((item) => hasWord(item.quote)).map(({ quote: claimed, ...item }, i) => {
     const base = { ...item, id: `ai-${i}`, origin: "ai" as const };
     const quote = findQuote(request, claimed);
-    if (quote) return ground({ ...base, quote }, vague);
+    if (quote) return ground({ ...base, quote }, vague, request);
     return {
       ...base,
       label: "missing" as const,
