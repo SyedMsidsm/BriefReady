@@ -1,0 +1,100 @@
+// The data shapes from SPEC section 5.
+import { z } from "zod";
+
+export type Label = "confirmed" | "unclear" | "missing";
+
+const projectType = z.enum(["website", "mobile_app", "design_branding", "general"]);
+export type ProjectType = z.infer<typeof projectType>;
+
+const decisionKey = z.enum([
+  "pages_screens", "features", "content_owner", "deadline", "budget",
+  "revisions", "definition_of_done", "platforms", "hosting_setup",
+  "brand_assets", "approver", "other",
+]);
+export type DecisionKey = z.infer<typeof decisionKey>;
+
+/** What the model must return. It is untrusted until this parses it. */
+export const modelOutput = z.object({
+  projectType,
+  items: z.array(
+    z.object({
+      decision: decisionKey,
+      label: z.enum(["confirmed", "unclear"]), // the model never proposes "missing"
+      summary: z.string().max(140),
+      quote: z.string().max(300),
+      reason: z.string(),
+    }),
+  ),
+});
+export type ModelOutput = z.infer<typeof modelOutput>;
+
+export interface Quote {
+  text: string;
+  start: number;
+  end: number;
+  match: "exact" | "fuzzy";
+  source: "request" | "reply"; // "reply" is for Round 3
+}
+
+export interface Item {
+  id: string;
+  decision: DecisionKey;
+  label: Label;
+  summary: string;
+  reason: string;
+  quote?: Quote;
+  origin: "ai" | "checklist";
+  rejectedQuote?: string; // the model's quote that failed verification
+}
+
+export interface VagueHit {
+  term: string;
+  start: number;
+  end: number;
+  category: string;
+  reason: string;
+  question: string;
+}
+
+export interface Question {
+  id: string;
+  decision: DecisionKey;
+  text: string;
+  priority: 1 | 2 | 3;
+  reason: string;
+  options?: string[]; // Round 3
+}
+
+export interface Conflict {
+  decision: DecisionKey;
+  quotes: Quote[];
+  question: string;
+}
+
+/** A decision with no entry reads "To be confirmed". */
+export type Brief = Partial<Record<DecisionKey, string>>;
+
+/** What /api/analyze returns to the browser. */
+export interface Analysis {
+  id: string;
+  createdAt: string;
+  projectType: ProjectType;
+  maskedText: string;
+  items: Item[];
+  vague: VagueHit[];
+  brief: Brief;
+  deliverables: { text: string; confirmed: boolean }[];
+  questions: Question[];
+  conflicts: Conflict[]; // always [] until Round 3
+  meta: {
+    provider: string;
+    model: string;
+    latencyMs: number;
+    aiUsed: boolean;
+    cached: boolean;
+    quotesChecked: number;
+    downgraded: number;
+    retries: number;
+    promptVersion: string;
+  };
+}
