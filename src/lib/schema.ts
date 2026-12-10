@@ -93,6 +93,7 @@ export interface Analysis {
     latencyMs: number;
     aiUsed: boolean;
     cached: boolean;
+    notice?: string; // why the AI was not asked
     quotesChecked: number;
     downgraded: number;
     retries: number;
@@ -109,5 +110,5 @@ export interface Sent {
 
 /** The part of an analysis the screen shows, and the user can edit. */
 export type Report = Pick<Analysis, "projectType" | "items" | "brief" | "deliverables" | "questions"> & {
-  meta: Pick<Analysis["meta"], "aiUsed" | "quotesChecked">;
+  meta: Pick<Analysis["meta"], "aiUsed" | "quotesChecked" | "notice">;
 };

@@ -1,0 +1,59 @@
+// The whole journey a judge takes, with an accessibility scan at each screen (SPEC section 13).
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+async function expectAccessible(page: Page) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+}
+
+const noSidewaysScroll = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+
+test("example, review, edit, copy and reopen", async ({ page }) => {
+  await page.goto("/");
+  await expectAccessible(page);
+
+  await page.getByRole("button", { name: "Bakery website" }).click();
+  await expect(page.getByRole("tablist")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/quotes checked against your text/)).toBeVisible();
+  expect(await noSidewaysScroll(page)).toBe(true);
+  await expectAccessible(page);
+
+  await page.getByRole("tab", { name: "Brief" }).click();
+  await page.getByLabel("Deadline", { exact: true }).fill("1 February");
+  await expectAccessible(page);
+
+  await page.getByRole("tab", { name: /Questions/ }).click();
+  await page.getByLabel("Question 1", { exact: true }).fill("My own question?");
+  expect(await noSidewaysScroll(page)).toBe(true);
+  await expectAccessible(page);
+
+  await page.getByRole("button", { name: "Copy both" }).click();
+  await expect(page.getByText("Brief and questions copied")).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain("Deadline: 1 February");
+  expect(copied).toContain("1. My own question?");
+
+  // The edit survives a reload, through Recent.
+  await page.reload();
+  await page.getByRole("button", { name: /Recent/ }).click();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: /^Hi, we're a small bakery/ }).click();
+  await page.getByRole("tab", { name: /Questions/ }).click();
+  await expect(page.getByLabel("Question 1", { exact: true })).toHaveValue("My own question?");
+});
+
+test("an uploaded text file is read into the box", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "request.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("We need a website with a booking form. Our budget is $900."),
+  });
+  await expect(page.getByLabel("Client request")).toHaveValue(/booking form/);
+  await expect(page.getByText("read in your browser, not uploaded")).toBeVisible();
+  await expectAccessible(page);
+});

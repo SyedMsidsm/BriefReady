@@ -1,0 +1,158 @@
+{
+  "promptVersion": "2",
+  "results": [
+    {
+      "name": "Bakery website",
+      "model": "deepseek-v4-flash",
+      "output": {
+        "projectType": "website",
+        "items": [
+          {
+            "decision": "pages_screens",
+            "label": "confirmed",
+            "summary": "4-5 pages: home, menu, about, contact",
+            "quote": "Probably 4-5 pages: home, menu, about us and contact.",
+            "reason": "Specific page count and names given"
+          },
+          {
+            "decision": "features",
+            "label": "confirmed",
+            "summary": "Online cake ordering and card payment",
+            "quote": "Customers should be able to order cakes online and pay by card.",
+            "reason": "Explicit feature requirements stated"
+          },
+          {
+            "decision": "content_owner",
+            "label": "confirmed",
+            "summary": "Client has logo but no text yet",
+            "quote": "Our logo is ready but we haven't written the text yet.",
+            "reason": "Client states logo ready, text pending"
+          },
+          {
+            "decision": "deadline",
+            "label": "unclear",
+            "summary": "Wants it done quickly, no specific date",
+            "quote": "Can you get it done quickly?",
+            "reason": "Vague timeline, no deadline specified"
+          },
+          {
+            "decision": "budget",
+            "label": "confirmed",
+            "summary": "Budget is $600",
+            "quote": "Budget is $600.",
+            "reason": "Exact budget amount provided"
+          },
+          {
+            "decision": "brand_assets",
+            "label": "confirmed",
+            "summary": "Logo is ready",
+            "quote": "Our logo is ready",
+            "reason": "States logo availability clearly"
+          },
+          {
+            "decision": "approver",
+            "label": "confirmed",
+            "summary": "Priya is contact person",
+            "quote": "Thanks, Priya ([email])",
+            "reason": "Named as requester and contact"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Expense-tracker app",
+      "model": "deepseek-v4-flash",
+      "output": {
+        "projectType": "mobile_app",
+        "items": [
+          {
+            "decision": "platforms",
+            "label": "confirmed",
+            "summary": "App must work on Android and iPhone.",
+            "quote": "It must work on Android and iPhone.",
+            "reason": "Explicit platform requirement stated."
+          },
+          {
+            "decision": "features",
+            "label": "confirmed",
+            "summary": "Photograph receipt, pick category, see monthly total.",
+            "quote": "photograph a receipt, pick a category and see a monthly total",
+            "reason": "Core features clearly specified."
+          },
+          {
+            "decision": "features",
+            "label": "unclear",
+            "summary": "Lightweight, easy to use, few charts.",
+            "quote": "lightweight and easy to use, with a few charts, etc.",
+            "reason": "Vague and optional wording."
+          },
+          {
+            "decision": "features",
+            "label": "unclear",
+            "summary": "Bank sync later if possible.",
+            "quote": "Maybe bank sync later if possible.",
+            "reason": "Conditional and non-committal."
+          },
+          {
+            "decision": "deadline",
+            "label": "confirmed",
+            "summary": "Launch before 1 March.",
+            "quote": "launch before 1 March",
+            "reason": "Specific date given."
+          },
+          {
+            "decision": "budget",
+            "label": "unclear",
+            "summary": "Asks for price, no budget stated.",
+            "quote": "Please tell me your price.",
+            "reason": "No budget amount provided."
+          }
+        ]
+      }
+    },
+    {
+      "name": "Logo refresh",
+      "model": "deepseek-v4-flash",
+      "output": {
+        "projectType": "design_branding",
+        "items": [
+          {
+            "decision": "brand_assets",
+            "label": "confirmed",
+            "summary": "Refresh existing café logo",
+            "quote": "Our café has had the same logo for ten years and it needs a refresh.",
+            "reason": "Explicitly states logo refresh"
+          },
+          {
+            "decision": "budget",
+            "label": "confirmed",
+            "summary": "Budget is $250",
+            "quote": "Our budget is $250",
+            "reason": "Specific amount given"
+          },
+          {
+            "decision": "revisions",
+            "label": "confirmed",
+            "summary": "Two rounds of changes included",
+            "quote": "that includes two rounds of changes",
+            "reason": "Explicitly states revision count"
+          },
+          {
+            "decision": "approver",
+            "label": "confirmed",
+            "summary": "Client makes final decision",
+            "quote": "I'll make the final decision",
+            "reason": "States decision maker"
+          },
+          {
+            "decision": "deadline",
+            "label": "unclear",
+            "summary": "No big rush",
+            "quote": "No big rush",
+            "reason": "Vague timeline, no date"
+          }
+        ]
+      }
+    }
+  ]
+}

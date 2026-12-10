@@ -52,11 +52,13 @@ export function Review({
   report,
   onEdit,
   onRetry,
+  onExamples,
 }: {
   sent: Sent;
   report: Report | null;
   onEdit: Edit;
   onRetry: () => void;
+  onExamples: () => void;
 }) {
   const [tab, setTab] = useState<Tab>("review");
   const heading = useRef<HTMLHeadingElement>(null);
@@ -79,7 +81,14 @@ export function Review({
       <Source sent={sent} items={report?.items ?? []} onPick={showItem} />
       <div className="w-full max-w-[820px] min-w-0 p-4 md:px-8 md:py-6">
         {report ? (
-          <Results report={report} tab={tab} setTab={setTab} onEdit={onEdit} onRetry={onRetry} />
+          <Results
+            report={report}
+            tab={tab}
+            setTab={setTab}
+            onEdit={onEdit}
+            onRetry={onRetry}
+            onExamples={onExamples}
+          />
         ) : (
           <>
             <p className="text-sm text-muted">
@@ -167,12 +176,14 @@ function Results({
   setTab,
   onEdit,
   onRetry,
+  onExamples,
 }: {
   report: Report;
   tab: Tab;
   setTab: (tab: Tab) => void;
   onEdit: Edit;
   onRetry: () => void;
+  onExamples: () => void;
 }) {
   const { projectType, items, questions, meta } = report;
   const [allQuestions, setAllQuestions] = useState(false);
@@ -217,9 +228,13 @@ function Results({
     <>
       {!meta.aiUsed && (
         <div className="mb-4 rounded-control bg-unclear-bg p-3 text-unclear">
-          The AI check is unavailable right now, so this shows the rule-based check only.{" "}
+          The AI check is unavailable right now, so this shows the rule-based check only. {meta.notice}{" "}
           <button type="button" onClick={onRetry} className="cursor-pointer font-semibold underline">
             Retry
+          </button>{" "}
+          ·{" "}
+          <button type="button" onClick={onExamples} className="cursor-pointer font-semibold underline">
+            See the examples
           </button>
         </div>
       )}

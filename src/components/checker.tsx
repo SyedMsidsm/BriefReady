@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { assemble } from "../lib/assemble";
+import { botToken } from "../lib/bot-token";
 import { saveDraft, type Draft } from "../lib/drafts";
 import { EXAMPLES } from "../lib/examples";
 import { isLikelyEnglish } from "../lib/language";
 import { mask } from "../lib/mask";
 import { LABELS } from "../lib/names";
-import type { Report, Sent } from "../lib/schema";
+import type { Analysis, Report, Sent } from "../lib/schema";
 import { MAX_FILE_CHARS } from "../lib/upload";
 import { detectVague } from "../lib/vague/detect";
 import { PasteBox, type LoadedFile } from "./paste-box";
@@ -57,12 +58,14 @@ export function Checker() {
     setDraftId(id);
     setSent({ text, masked, vague });
     setReport(null);
-    let answer: Report | undefined;
+    let answer: Analysis | undefined;
     try {
+      // The examples are answered from a saved copy, so they need no bot check.
+      const token = EXAMPLES.some((e) => e.text === trimmed) ? undefined : await botToken();
       const response = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text, token }),
       });
       if (response.ok) answer = await response.json();
     } catch {
@@ -78,7 +81,11 @@ export function Checker() {
             brief: answer.brief,
             deliverables: answer.deliverables,
             questions: answer.questions,
-            meta: { aiUsed: answer.meta.aiUsed, quotesChecked: answer.meta.quotesChecked },
+            meta: {
+              aiUsed: answer.meta.aiUsed,
+              quotesChecked: answer.meta.quotesChecked,
+              notice: answer.meta.notice,
+            },
           }
         : { projectType: "general", ...assemble("general", null, vague), meta: { aiUsed: false, quotesChecked: 0 } },
     );
@@ -128,6 +135,7 @@ export function Checker() {
           report={report}
           onEdit={(change) => setReport((current) => current && change(current))}
           onRetry={() => check(input, MAX_FILE_CHARS, draftId)}
+          onExamples={startAgain}
         />
       ) : (
         <main className="mx-auto my-12 max-w-[720px] px-4 md:px-6">

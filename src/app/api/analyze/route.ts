@@ -1,22 +1,44 @@
 import { z } from "zod";
 import { assemble } from "../../../lib/assemble";
+import { cachedExample } from "../../../lib/example-cache";
 import { adaptionModels, extractWithFallback } from "../../../lib/llm/adaption";
 import { PROMPT_VERSION } from "../../../lib/llm/prompt";
+import { limitedUntil } from "../../../lib/ratelimit";
 import type { Analysis } from "../../../lib/schema";
+import { isHuman } from "../../../lib/turnstile";
 import { detectVague } from "../../../lib/vague/detect";
 import { verifyItems } from "../../../lib/verify/quote";
 
 export const maxDuration = 60;
 
 const MAX_BODY_BYTES = 64 * 1024;
-const requestBody = z.object({ text: z.string().min(20).max(15_000) });
+const requestBody = z.object({
+  text: z.string().min(20).max(15_000),
+  token: z.string().max(4000).optional(), // from the bot check
+});
 
 const refuse = (status: number, error: string) => Response.json({ error }, { status });
 
-/** Stops other websites from spending our AI credits. Rate limits come in Part 8. */
+/** Stops other websites from spending our AI credits. */
 function isSameOrigin(request: Request) {
   const origin = request.headers.get("origin");
   return !!origin && URL.canParse(origin) && new URL(origin).host === request.headers.get("host");
+}
+
+/** Asks the AI, unless the bot check or a limit says no. Then `notice` tells the user why. */
+async function askAI(text: string, token: string | undefined, request: Request) {
+  // Vercel sets this header itself, so a caller can't fake it.
+  const ip = request.headers.get("x-real-ip") ?? "unknown";
+  if (!(await isHuman(token, ip))) {
+    return { ai: null, notice: "We couldn't confirm you're a person. Reload the page and try again." };
+  }
+  const retryAt = await limitedUntil(ip);
+  if (retryAt) {
+    const minutes = Math.max(1, Math.ceil((retryAt - Date.now()) / 60_000));
+    const wait = minutes > 60 ? `${Math.ceil(minutes / 60)} hours` : `${minutes} min`;
+    return { ai: null, notice: `The usage limit has been reached. Try again in ${wait}. The examples still work.` };
+  }
+  return { ai: await extractWithFallback(text), notice: undefined };
 }
 
 export async function POST(request: Request) {
@@ -40,13 +62,14 @@ export async function POST(request: Request) {
   const text = parsed.data.text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
   const started = Date.now();
 
-  const ai = await extractWithFallback(text);
+  const cached = cachedExample(text);
+  const { ai, notice } = cached ? { ai: cached, notice: undefined } : await askAI(text, parsed.data.token, request);
   const aiItems = ai ? verifyItems(text, ai.output.items) : null;
   const projectType = ai?.output.projectType ?? "general";
   const vague = detectVague(text);
   const latencyMs = Date.now() - started;
   const model = ai?.model ?? adaptionModels()[0];
-  console.log(`analyze: ${text.length} chars, ${latencyMs} ms, ${ai ? model : "no AI"}`);
+  console.log(`analyze: ${text.length} chars, ${latencyMs} ms, ${cached ? "saved example" : ai ? model : "no AI"}`);
 
   const analysis: Analysis = {
     id: crypto.randomUUID(),
@@ -61,7 +84,8 @@ export async function POST(request: Request) {
       model,
       latencyMs,
       aiUsed: ai !== null,
-      cached: false,
+      cached: cached !== null,
+      notice,
       quotesChecked: aiItems?.length ?? 0,
       downgraded: aiItems?.filter((item) => item.rejectedQuote !== undefined).length ?? 0,
       retries: ai?.retries ?? 0,

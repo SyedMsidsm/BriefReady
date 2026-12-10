@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { POST } from "../../src/app/api/analyze/route";
+import { EXAMPLES } from "../../src/lib/examples";
+import saved from "../../src/lib/example-results.json";
+import { PROMPT_VERSION } from "../../src/lib/llm/prompt";
+import { mask } from "../../src/lib/mask";
+import { limitedUntil } from "../../src/lib/ratelimit";
+
+vi.mock("../../src/lib/ratelimit", () => ({ limitedUntil: vi.fn(async () => null) }));
 
 const text = "We need a modern booking website. Budget is $2000.";
 const answer = (quote: string) =>
@@ -116,5 +123,68 @@ describe("POST /api/analyze", () => {
     expect((await call({ text: "a".repeat(15_001) })).status).toBe(400);
     expect((await call({ text: "a".repeat(70_000) })).status).toBe(403);
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("limits and the bot check", () => {
+  test("over the limit: the rule check with a time to retry, and no AI call", async () => {
+    const fetch = aiReplies();
+    vi.mocked(limitedUntil).mockResolvedValueOnce(Date.now() + 20 * 60_000);
+    const response = await call();
+    const result = await response.json();
+    expect(response.status).toBe(200);
+    expect(result.meta).toMatchObject({ aiUsed: false });
+    expect(result.meta.notice).toContain("Try again in 20 min");
+    expect(result.questions.length).toBeGreaterThan(5);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  const turnOnBotCheck = () => {
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "test-secret");
+    vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "test-site");
+  };
+
+  test("without a token the AI is not called", async () => {
+    turnOnBotCheck();
+    const fetch = aiReplies();
+    const result = await (await call()).json();
+    expect(result.meta.aiUsed).toBe(false);
+    expect(result.meta.notice).toContain("confirm you're a person");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    [false, 1],
+    [true, 2],
+  ])("Cloudflare says %s: %i outside call(s)", async (success, calls) => {
+    turnOnBotCheck();
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ success }))
+      .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: answer("Budget is $2000") } }] }));
+    vi.stubGlobal("fetch", fetch);
+    const result = await (await call({ text, token: "t" })).json();
+    expect(fetch).toHaveBeenCalledTimes(calls);
+    expect(result.meta.aiUsed).toBe(success);
+  });
+});
+
+describe("the built-in examples", () => {
+  test("were recorded with the current prompt (if not: npm run record-examples)", () => {
+    expect(saved.promptVersion).toBe(PROMPT_VERSION);
+    expect(saved.results.map((r) => r.name)).toEqual(EXAMPLES.map((e) => e.name));
+  });
+
+  test.each(EXAMPLES)("$name works with no AI, no limit and no bot check", async ({ text }) => {
+    vi.stubEnv("ADAPTION_API_KEY", "");
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "test-secret");
+    vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "test-site");
+    const fetch = aiReplies();
+    vi.mocked(limitedUntil).mockClear();
+    const result = await (await call({ text: mask(text).text })).json();
+    expect(result.meta).toMatchObject({ aiUsed: true, cached: true, downgraded: 0 });
+    expect(result.items.some((i: { label: string }) => i.label === "confirmed")).toBe(true);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(limitedUntil).not.toHaveBeenCalled();
   });
 });

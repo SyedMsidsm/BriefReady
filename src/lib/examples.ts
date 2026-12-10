@@ -10,6 +10,6 @@ export const EXAMPLES = [
   },
   {
     name: "Logo refresh",
-    text: "Our café has had the same logo for ten years and it needs a refresh. We want something elegant but still friendly. We need the new logo in colour and in black and white, plus a design for our takeaway cups. Our budget is $250 and that includes two rounds of changes. I'll make the final decision. No big rush.",
+    text: "Our café has had the same logo for ten years and it needs a refresh. We want something elegant but still friendly. Our budget is $250 and that includes two rounds of changes. I'll make the final decision. No big rush.",
   },
 ];
