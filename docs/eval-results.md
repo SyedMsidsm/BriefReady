@@ -1,5 +1,23 @@
 # Accuracy on real job posts
 
+## Current version: 82%
+
+Measured Fri 11 Dec 2026, after the code review fixes (commit `8b4182c`), three runs on the 15
+held-out posts:
+
+| Measure | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Labels matching the hand labels | 82% | 84% | 80% |
+| Said Confirmed where the label said Missing, out of 105 | 0 | 0 | 0 |
+| AI quotes found in the text | 98% | 99% | 100% |
+| Made-up quotes caught | 3 | 2 | 0 |
+| Requests answered | 15 of 15 | 15 of 15 | 15 of 15 |
+| Median time | 9.0 s | 9.6 s | 9.2 s |
+
+The sections below are the earlier measurements that led here.
+
+## First measurements
+
 Measured Fri 11 Dec 2026 on the 15 held-out posts from the Round 1 study (SPEC section 13),
 model `deepseek-v4-flash`, prompt version 2. Command:
 

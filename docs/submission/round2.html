@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BriefReady: Round 2 submission</title>
+<style>
+  /* The product's own tokens (docs/DESIGN.md): paper, ink and three label colours. */
+  :root {
+    --paper: #fafaf7; --ink: #1c1b19; --muted: #5f5c55; --line: #e4e2dc;
+    --confirmed: #1d6b44; --confirmed-bg: #e5f1e9;
+    --unclear: #8a5300; --unclear-bg: #faefd8;
+    --missing: #a12d27; --missing-bg: #fae6e3;
+  }
+  @page { size: A4; margin: 15mm 16mm 16mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 10pt/1.5 "Segoe UI", system-ui, sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  a { color: var(--ink); }
+  .page { break-before: page; }
+  h1 { font-size: 27pt; line-height: 1.15; letter-spacing: -0.02em; }
+  h2 { font-size: 16pt; letter-spacing: -0.01em; border-bottom: 2px solid var(--ink); padding-bottom: 4px; margin-bottom: 12px; }
+  h3 { font-size: 11pt; margin: 16px 0 6px; }
+  p { margin-bottom: 8px; }
+  ul, ol { padding-left: 18px; margin-bottom: 8px; }
+  li { margin-bottom: 3px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 8.5pt; }
+
+  table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 9pt; }
+  th, td { text-align: left; vertical-align: top; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); }
+  th { font-size: 8.5pt; color: var(--muted); border-bottom-color: var(--ink); }
+  tr { break-inside: avoid; }
+
+  .badge { display: inline-block; font-size: 8.5pt; font-weight: 700; border-radius: 4px; padding: 1px 7px; white-space: nowrap; }
+  .c { color: var(--confirmed); background: var(--confirmed-bg); }
+  .u { color: var(--unclear); background: var(--unclear-bg); }
+  .m { color: var(--missing); background: var(--missing-bg); }
+
+  /* Cover: a client's message, marked up the way the app does it. */
+  .brand { font-weight: 700; font-size: 12pt; }
+  .meta { display: flex; justify-content: space-between; margin-bottom: 28px; }
+  .request { font: 14pt/2.1 Georgia, serif; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 14px 18px; margin: 18px 0 8px; }
+  .sure { border-bottom: 2.5px solid var(--confirmed); }
+  .fuzzy { border-bottom: 2.5px dotted var(--unclear); }
+  .vague { border: 1.2px dashed var(--unclear); border-radius: 3px; padding: 0 3px; }
+  .verdicts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; font-size: 9pt; }
+  .verdicts div { border-top: 1px solid var(--line); padding-top: 6px; }
+  .links { border: 1px solid var(--ink); border-radius: 6px; padding: 9px 14px; margin-bottom: 16px; }
+  figure { break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid var(--line); border-radius: 6px; display: block; }
+  figcaption { font-size: 8.5pt; color: var(--muted); margin-top: 4px; }
+
+  .flow { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 10px; }
+  .side { border: 1px solid var(--line); background: var(--paper); border-radius: 6px; padding: 10px 12px; }
+  .side h3 { margin: 0 0 6px; }
+  .step { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; margin-top: 5px; font-size: 9pt; }
+  .step.key { border: 2px solid var(--ink); font-weight: 600; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 10px 0 14px; }
+  .stat { border: 1px solid var(--line); background: var(--paper); border-radius: 6px; padding: 8px 10px; }
+  .stat b { display: block; font-size: 19pt; line-height: 1.2; }
+  .stat span { font-size: 8.5pt; color: var(--muted); }
+
+  .improvement { border: 1px solid var(--line); border-radius: 6px; padding: 9px 12px; margin-bottom: 9px; break-inside: avoid; }
+  .improvement p { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<!-- 1. Cover -->
+<section>
+  <div class="meta"><span class="brand">BriefReady</span><span class="muted">CodeEncoders Round 2 · Team Quanta · December 2026</span></div>
+  <h1>Know what your client actually asked for.</h1>
+  <p class="muted" style="font-size:11.5pt;margin-top:8px">Paste a client's request. BriefReady shows what they confirmed, what is still unclear and what they never mentioned, then writes the questions to send back.</p>
+
+  <div class="request">We need a <span class="vague">modern</span> website <span class="vague">ASAP</span>. <span class="sure">Budget is $600.</span> <span class="fuzzy"><span class="vague">Probably</span> 4-5 pages.</span></div>
+  <div class="verdicts">
+    <div><span class="badge c">✓ Confirmed</span><br>Budget, with the client's exact words as proof.</div>
+    <div><span class="badge u">? Unclear</span><br>Pages: "probably 4-5" is not a number.</div>
+    <div><span class="badge m">– Missing</span><br>Who writes the text, how many revisions, who approves.</div>
+  </div>
+
+  <div class="links">
+    <b>Live app (no sign-in):</b> <a href="https://brief-ready-flax-kappa.vercel.app/">brief-ready-flax-kappa.vercel.app</a><br>
+    <b>Code:</b> <a href="https://github.com/SyedMsidsm/BriefReady">github.com/SyedMsidsm/BriefReady</a>
+  </div>
+
+  <figure>
+    <img src="../screens/2-review.png" alt="The review screen: the client's message with highlights beside the labelled points">
+    <figcaption>The bakery example on the live app.</figcaption>
+  </figure>
+</section>
+
+<!-- 2. Completed features -->
+<section class="page">
+  <h2>Completed features</h2>
+  <p>All seven core features in the Round 1 plan run on the live link.</p>
+  <table>
+    <tr><th style="width:34%">Planned in Round 1</th><th>What you can do on the live app</th></tr>
+    <tr><td>Side-by-side review</td><td>The request sits beside the labelled points. Click a quote to find it in the text, or click a highlight to find its point.</td></tr>
+    <tr><td>Confirmed, Unclear, Missing labels</td><td>Every Confirmed and Unclear point shows a quote that code has found in the request. Every label has a one-line reason.</td></tr>
+    <tr><td>Vague-term detector</td><td>Words such as "modern", "simple", "ASAP" and "a few" are boxed within a fraction of a second, with no AI.</td></tr>
+    <tr><td>Decision checklists</td><td>Website, mobile app, design or branding, and general. A decision nothing covers is Missing.</td></tr>
+    <tr><td>Editable brief and deliverables checklist</td><td>Built only from Confirmed points. Other fields read "To be confirmed". Everything is editable.</td></tr>
+    <tr><td>Prioritised client questions</td><td>The top 7, with the rest one click away. Edit, reorder, delete and undo.</td></tr>
+    <tr><td>Copy and export</td><td>Copy the brief, the questions or both, as plain text or Markdown.</td></tr>
+  </table>
+
+  <h3>Also built</h3>
+  <ul>
+    <li>Three one-click examples, answered from a saved copy so they work even if the AI is down.</li>
+    <li>Upload a PDF, Word or text file (up to 5 MB). The text is read in the browser and the file is never uploaded.</li>
+    <li>A proof line on each result: how many quotes were checked, and which were rejected.</li>
+    <li>The last 10 results are saved in the browser, with one button to clear them all.</li>
+    <li>A backup AI model, and a rule-based result with a clear message if both models fail.</li>
+    <li>Usage limits and a bot check, so a public link can't drain the AI credits.</li>
+    <li>Works on a phone, and by keyboard.</li>
+  </ul>
+
+  <figure style="margin-top:10px;width:74%">
+    <img src="../screens/4-questions.png" alt="The questions tab: prioritised questions for the client, each editable">
+    <figcaption>Questions ready to send, most often missing first.</figcaption>
+  </figure>
+</section>
+
+<!-- 3. How it works -->
+<section class="page">
+  <h2>Technology and implementation</h2>
+  <p>The AI suggests a label, a summary and a quote. Code decides what the user sees.</p>
+  <div class="flow">
+    <div class="side">
+      <h3>In the browser</h3>
+      <div class="step">1. Paste text, or read it from a file</div>
+      <div class="step">2. Mask emails, phone numbers and links</div>
+      <div class="step">3. Box the vague words at once</div>
+      <div class="step">7. Review, edit, copy; save on this device</div>
+    </div>
+    <div class="side">
+      <h3>On the server</h3>
+      <div class="step">4. Check origin, size, bot check and usage limits</div>
+      <div class="step">5. Ask the AI (main model, then backup)</div>
+      <div class="step key">6a. Find every quote in the text, or drop the point</div>
+      <div class="step">6b. Apply labelling rules, checklist, brief and questions</div>
+    </div>
+  </div>
+
+  <table>
+    <tr><th style="width:22%">Part</th><th>How it is built</th></tr>
+    <tr><td>App</td><td>Next.js, React, TypeScript and Tailwind CSS, hosted on Vercel. No database and no accounts.</td></tr>
+    <tr><td>AI</td><td><code>deepseek-v4-flash</code>, with <code>gemma-4-26b-a4b-it</code> as backup, both on Adaption. The answer must match a fixed schema (Zod) and gets one retry if it doesn't.</td></tr>
+    <tr><td>Quote checker</td><td>Our own code: exact match, then quotes joined with "...", then a close match of at least 90% where every number must be identical.</td></tr>
+    <tr><td>Labelling rules</td><td>Vague wording turns Confirmed into Unclear. A summary that adds a number, date or duration is removed. A page range or an open price is Unclear.</td></tr>
+    <tr><td>Questions</td><td>Written from templates, so they cost nothing and read the same every time. Unclear ones quote the client's words back.</td></tr>
+    <tr><td>Privacy</td><td>Contact details are masked before sending; names are not detected, and the page says so. The server doesn't store or log request text.</td></tr>
+    <tr><td>Abuse limits</td><td>20 AI checks per person per hour and 40 per day, 300 per day in total (Upstash Redis), Cloudflare Turnstile, same-origin check, 64 KB size limit.</td></tr>
+    <tr><td>Secrets</td><td>API keys are only on the server. The build fails if one appears in the browser code.</td></tr>
+    <tr><td>Accessibility</td><td>Labels use text and symbols as well as colour. An automated axe scan of each screen reports no WCAG A or AA violations. Not yet tried with a screen reader by a person.</td></tr>
+    <tr><td>Tests</td><td>208 unit tests, and browser tests of the full flow on the live site at desktop and phone width.</td></tr>
+  </table>
+</section>
+
+<!-- 4. Results -->
+<section class="page">
+  <h2>Measured results</h2>
+  <p>15 real Freelancer.com job posts, labelled by hand before the tool was built. Three runs on the current version.</p>
+  <div class="stats">
+    <div class="stat"><b>82%</b><span>of labels match the hand labels (80% to 84%)</span></div>
+    <div class="stat"><b>0</b><span>times it said Confirmed where the hand label said Missing</span></div>
+    <div class="stat"><b>98–100%</b><span>of the AI's quotes really are in the text. The rest were dropped</span></div>
+    <div class="stat"><b>9 s</b><span>median time for the AI check. All 45 requests answered</span></div>
+  </div>
+  <p class="small muted">Read 82% as a little optimistic: the labelling rules were designed on 5 other posts, but these 15 had been scored once before the rules were written. On 15 posts collected after most of the rules were finished, labelled by the AI coding assistant, an earlier version scored 69%.</p>
+
+  <h3>Against the targets in the Round 1 plan</h3>
+  <table>
+    <tr><th style="width:46%">Measure</th><th>Target</th><th>Result</th></tr>
+    <tr><td>Quotes shown that are really in the request</td><td>100% by design</td><td>Met: code drops any quote it can't find</td></tr>
+    <tr><td>Agreement with the hand-labelled test set</td><td>85% or more</td><td>82%, just short</td></tr>
+    <tr><td>Time from paste to questions</td><td>Under 60 s</td><td>AI check about 9 s; not timed with users</td></tr>
+    <tr><td>Share of vague words the tool flags</td><td>90% or more</td><td>Not measured</td></tr>
+    <tr><td>Users who would send the questions nearly unedited</td><td>4 of 5</td><td>Not measured: no user test yet</td></tr>
+  </table>
+
+  <h3>Choosing the model (5 tuning posts, one run each)</h3>
+  <table>
+    <tr><th style="width:46%">Model</th><th>Labels matching</th><th>Median time</th></tr>
+    <tr><td>glm-5.3-flash</td><td>80%</td><td>14.7 s</td></tr>
+    <tr><td><b>deepseek-v4-flash (main)</b></td><td><b>77%</b></td><td><b>5.9 s</b></td></tr>
+    <tr><td><b>gemma-4-26b-a4b-it (backup)</b></td><td><b>74%</b></td><td><b>4.0 s</b></td></tr>
+    <tr><td>glm-5.2</td><td>71%</td><td>8.3 s</td></tr>
+    <tr><td>qwen3.8-27b</td><td>71%</td><td>5.6 s</td></tr>
+    <tr><td>gemma-4-31b-it</td><td>66%</td><td>7.8 s</td></tr>
+    <tr><td>qwen3.5-397b (answered 4 of 5)</td><td>60%</td><td>13.0 s</td></tr>
+  </table>
+</section>
+
+<!-- 5. Changes -->
+<section class="page">
+  <h2>Changes from the Round 1 plan</h2>
+  <table>
+    <tr><th style="width:27%">The plan said</th><th style="width:33%">What was built</th><th>Why</th></tr>
+    <tr><td>Claude API (Sonnet)</td><td>Two open models on Adaption, main and backup</td><td>Hackathon credits from Adaption, and the choice could be made by measuring seven models. If Adaption is down, both are down and the rule check is shown.</td></tr>
+    <tr><td>Improvement 3: measured reliability</td><td>Done in Round 2. Round 3 gets a contradiction detector</td><td>Reliability is judged in Round 2. The contradiction detector is a feature users see, and our study found real cases.</td></tr>
+    <tr><td>Change the detected project type</td><td>Not built</td><td>Cut so the core flow could be finished and tested by one person.</td></tr>
+    <tr><td>Relabel or delete points</td><td>Not built. The brief, deliverables and questions are editable</td><td>Same reason.</td></tr>
+    <tr><td>A separate Assumptions section</td><td>Not built. Unconfirmed fields read "To be confirmed"</td><td>Same reason. The app itself never fills a field with an assumption.</td></tr>
+    <tr><td>Questions ranked by how much scope depends on them</td><td>Ranked by how often our study found each decision missing</td><td>We had data for this: revisions, deadline and content owner were missing or unclear most often.</td></tr>
+    <tr><td>Requests up to about 5,000 characters</td><td>6,000 typed, 15,000 from an uploaded file</td><td>Real briefs arrive as documents, so file upload was added.</td></tr>
+    <tr><td>Size and rate limits</td><td>Also a daily cap, a bot check and an origin check</td><td>A public link must not be able to drain the AI credits.</td></tr>
+    <tr><td>Say on the page that the AI provider doesn't train on requests</td><td>Not stated</td><td>We haven't confirmed the provider's terms, so we don't claim it.</td></tr>
+    <tr><td>Interviews and a test with 3 users</td><td>None to report in this submission</td><td>The build window went to the product and its measured tests.</td></tr>
+  </table>
+</section>
+
+<!-- 6. Round 3 and research -->
+<section class="page">
+  <h2>Three improvements for Round 3</h2>
+  <div class="improvement">
+    <p><b>1. Update the brief from the client's reply.</b> Paste the client's answer, and BriefReady re-runs verification against the original request plus the reply. It shows which items moved from Missing or Unclear to Confirmed, each with a quote from the reply, and updates the brief and the remaining questions.</p>
+    <p class="muted"><i>Done when:</i> on 3 fixture pairs (request and reply), every answered decision changes label, with a verified reply quote, and nothing unanswered changes.</p>
+  </div>
+  <div class="improvement">
+    <p><b>2. Multiple-choice client questions.</b> Each question gets 2–4 sensible options plus "Other", for example <i>Revisions: 1 round / 2 rounds / unlimited until approval / Other</i>. The user can copy them as a numbered list the client can answer in one line ("1b, 2a, 3c"), and paste that answer back in to fill in the brief.</p>
+    <p class="muted"><i>Done when:</i> the top 7 questions all have options, and pasting "1b 2a" updates the matching items.</p>
+  </div>
+  <div class="improvement">
+    <p><b>3. Contradiction detector.</b> It flags statements in the request that conflict, showing both quotes. Our study found real cases: one post asked for "3–4 pages" in the opening and "2–3" in the deliverables, and another listed a budget range while asking for fixed-price proposals. Conflicting items are labelled Unclear, with a question asking which is correct.</p>
+    <p class="muted"><i>Done when:</i> the detector finds the conflicts in 5 seeded fixtures (numbers, dates, budgets, platforms), with no false conflicts on the 5 clean fixtures.</p>
+  </div>
+
+  <h2 style="margin-top:18px">How the research was done</h2>
+  <p><b>Observation study.</b> 20 public Freelancer.com job posts, 10 for websites and 10 for mobile apps, each coded by hand on seven decisions as Confirmed, Unclear or Missing. The author did the coding, with some help from AI, on 9 December, before the product was built. Every post left at least one decision missing or unclear. Most often: revisions (85%), deadline (75%), content owner (65%). One platform and a small sample, so the figures describe these posts only.</p>
+  <p><b>Survey.</b> An anonymous 3-minute Google Form. As reported in Round 1 it had one response, from a solo freelancer who said 5 of their last 10 requests were missing important details.</p>
+  <p><b>AI use.</b> The product uses two AI models to read requests. The code and this document were written with an AI coding assistant (Claude).</p>
+</section>
+
+</body>
+</html>
