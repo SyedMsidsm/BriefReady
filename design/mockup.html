@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BriefReady: design mockup</title>
+<style>
+:root{
+  --paper:#FAFAF7;--surface:#FFFFFF;--ink:#1C1B19;--muted:#5F5C55;--line:#E4E2DC;
+  --confirmed:#1D6B44;--confirmed-bg:#E5F1E9;--unclear:#8A5300;--unclear-bg:#FAEFD8;
+  --missing:#A12D27;--missing-bg:#FAE6E3;--focus:#1F5FBF;--mark:#FFF1A8;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --serif:Georgia,"Times New Roman",serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 var(--sans)}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+header{display:flex;align-items:center;gap:16px;padding:12px 24px;border-bottom:1px solid var(--line);background:var(--surface)}
+.brand{font-weight:700;font-size:17px;letter-spacing:-.01em}
+.steps{color:var(--muted);font-size:13px}
+.steps b{color:var(--ink);font-weight:600}
+header .right{margin-left:auto;display:flex;gap:8px}
+
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 12px;cursor:pointer}
+.btn:hover{border-color:#C9C6BE}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:#fff;padding:8px 16px;font-weight:600}
+.btn.primary:hover{background:#000}
+.btn.sm{padding:4px 10px;font-size:13px}
+.btn.link{border:0;background:none;padding:0;text-decoration:underline;text-underline-offset:2px;color:var(--muted);font-size:13px}
+
+/* Step 1 */
+.start{max-width:720px;margin:48px auto;padding:0 24px}
+.start h1{font-size:28px;line-height:1.2;margin:0 0 8px;letter-spacing:-.02em}
+.start p.lead{color:var(--muted);margin:0 0 24px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin:0 0 16px;padding:0;list-style:none;font-size:13px;color:var(--muted)}
+label.field{display:block;font-weight:600;margin-bottom:8px}
+textarea.req{width:100%;min-height:220px;padding:12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);font:16px/1.6 var(--serif);resize:vertical}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.hint{font-size:13px;color:var(--muted)}
+.examples{margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
+.drop{position:relative}
+.drop.over textarea.req{border:2px dashed var(--ink);background:var(--paper)}
+.drop .overmsg{display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-weight:600;pointer-events:none}
+.drop.over .overmsg{display:flex}
+.filechip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 10px;margin-bottom:8px}
+.filechip .tag{font-weight:700;font-size:11px;border:1px solid var(--ink);border-radius:4px;padding:0 4px}
+.filechip .muted{color:var(--muted)}
+.inlinemsg{background:var(--unclear-bg);color:#5C3800;border-radius:6px;padding:8px 10px;font-size:14px;margin-top:8px}
+.uploadrow{margin-top:8px;font-size:14px;color:var(--muted)}
+.uploadrow .btn.link{font-size:14px;color:var(--ink)}
+.demo{font-size:12px;color:var(--muted);margin-top:8px}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;gap:4px;border-radius:4px;padding:1px 8px;font-size:12px;font-weight:600;white-space:nowrap}
+.b-c{background:var(--confirmed-bg);color:var(--confirmed)}
+.b-u{background:var(--unclear-bg);color:var(--unclear)}
+.b-m{background:var(--missing-bg);color:var(--missing)}
+
+/* Step 2 */
+.work{display:grid;grid-template-columns:42% 1fr;min-height:calc(100vh - 53px)}
+.source{border-right:1px solid var(--line);padding:24px;position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}
+.source h2,.panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 12px;font-weight:600}
+.reqtext{font:17px/1.75 var(--serif);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px 20px;margin:0}
+.q{cursor:pointer;border-radius:2px;text-decoration-thickness:2px;text-underline-offset:4px}
+.q.c{text-decoration-line:underline;text-decoration-style:solid;text-decoration-color:var(--confirmed)}
+.q.u{text-decoration-line:underline;text-decoration-style:dotted;text-decoration-color:var(--unclear)}
+.vague{outline:1px dashed var(--unclear);outline-offset:1px;border-radius:2px}
+.masked{font:13px var(--sans);background:var(--line);border-radius:4px;padding:1px 6px;color:var(--muted)}
+.flash{background:var(--mark);transition:background .6s}
+.source .note{margin-top:12px}
+
+.panel{padding:24px 32px 64px;max-width:820px}
+.summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.summary .type{font-weight:700;font-size:17px;margin-right:4px}
+.proof{display:flex;align-items:center;gap:8px;margin:12px 0 20px;font-size:13px;color:var(--muted)}
+.proof strong{color:var(--ink)}
+details.rejected{font-size:13px;color:var(--muted);margin:-12px 0 20px}
+details.rejected summary{cursor:pointer}
+
+[role=tablist]{display:flex;gap:24px;border-bottom:1px solid var(--line);margin-bottom:16px}
+[role=tab]{border:0;background:none;padding:8px 0;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:600}
+[role=tab][aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.count{font-weight:400;color:var(--muted)}
+
+.items{list-style:none;margin:0;padding:0}
+.item{display:grid;grid-template-columns:104px 1fr;gap:4px 16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.item>.badge{align-self:start;justify-self:start;margin-top:2px}
+.item .dec{font-weight:600}
+.item blockquote{margin:4px 0 0;font:15px/1.5 var(--serif);border:0;padding:0}
+.item blockquote button{all:unset;cursor:pointer;border-bottom:1px solid currentColor}
+.item blockquote button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.item .why{grid-column:2;font-size:13px;color:var(--muted)}
+.item.sel{background:linear-gradient(to right,var(--paper),var(--paper))}
+.group{font-size:13px;color:var(--muted);margin:20px 0 0;font-weight:600}
+
+.brief .f{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.brief label{font-weight:600;padding-top:6px}
+.brief input{width:100%;border:1px solid transparent;border-radius:6px;padding:6px 8px;background:transparent;font-family:var(--serif)}
+.brief input:hover{border-color:var(--line)}
+.brief input:focus{border-color:var(--focus);background:var(--surface);outline:none}
+.brief input::placeholder{font-style:italic;color:var(--muted);font-family:var(--sans)}
+.brief .src{grid-column:2;font-size:12px;color:var(--muted);margin-top:-6px}
+.deliv{list-style:none;padding:0;margin:8px 0 0}
+.deliv li{display:flex;gap:8px;align-items:center;padding:4px 0}
+.deliv li.tbc{color:var(--muted);font-style:italic}
+
+.qs{list-style:none;counter-reset:q;margin:0;padding:0}
+.qs li{counter-increment:q;display:grid;grid-template-columns:28px 1fr auto;gap:8px 12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
+.qs li::before{content:counter(q) ".";font-weight:600;padding-top:6px}
+.qs .qtext{resize:none;field-sizing:content;font:inherit;border:1px solid transparent;border-radius:6px;padding:6px 8px;width:100%;background:transparent}
+.qs .qtext:hover{border-color:var(--line)}
+.qs .meta{grid-column:2;font-size:12px;color:var(--muted)}
+.qs .tools{display:flex;gap:4px}
+.icon{border:1px solid var(--line);background:var(--surface);border-radius:6px;width:30px;height:30px;cursor:pointer;color:var(--muted)}
+.p1{color:var(--missing);font-weight:600}
+
+.copybar{position:sticky;bottom:0;background:var(--paper);border-top:1px solid var(--line);padding:12px 0;margin-top:24px;display:flex;gap:8px;align-items:center}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:6px;font-size:14px;opacity:0;transition:opacity .2s}
+.toast.on{opacity:1}
+.skel{height:14px;background:var(--line);border-radius:4px;margin:14px 0}
+.banner{background:var(--unclear-bg);color:#5C3800;border-radius:6px;padding:10px 12px;font-size:14px;margin-bottom:16px}
+.mocknote{position:fixed;right:12px;bottom:72px;font-size:12px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px;color:var(--muted);max-width:220px}
+
+.hidden{display:none!important}
+@media (max-width:900px){
+  .work{display:block}
+  .source{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line)}
+  .panel{padding:20px}
+  .steps,.mocknote{display:none}
+  .item{grid-template-columns:1fr}.item .why{grid-column:1}
+  .brief .f{grid-template-columns:1fr}.brief .src{grid-column:1}
+  header{padding:12px 16px}
+  .proof{display:block}
+  .copybar{flex-wrap:wrap}.copybar .btn{padding:6px 10px;font-size:14px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">BriefReady</span>
+  <span class="steps" aria-label="How it works"><b>1</b> Paste a client request · <b>2</b> Check what's confirmed, unclear or missing · <b>3</b> Send the questions</span>
+  <div class="right">
+    <button class="btn sm" type="button">Recent ▾</button>
+    <button class="btn sm" type="button" id="newBtn">New request</button>
+  </div>
+</header>
+
+<!-- STEP 1 -->
+<main id="step1" class="start">
+  <h1>Know what your client actually asked for.</h1>
+  <p class="lead">Paste a project request. Every point is labelled with the client's own words, checked against the text. Nothing is invented.</p>
+  <ul class="legend" aria-label="Label legend">
+    <li><span class="badge b-c">✓ Confirmed</span> stated clearly</li>
+    <li><span class="badge b-u">? Unclear</span> mentioned, but vague</li>
+    <li><span class="badge b-m">– Missing</span> not mentioned</li>
+  </ul>
+  <label class="field" for="req">Client request</label>
+  <div id="chip" class="filechip hidden" role="status"><span class="tag">PDF</span><span id="fname">bakery-brief.pdf</span><span class="muted">· 2 pages · <span id="fchars">0</span> characters · read in your browser, not uploaded</span><button class="btn link" type="button" id="removeFile">Remove</button></div>
+  <div class="drop" id="drop">
+    <textarea id="req" class="req" placeholder="Paste the email, chat message or job post here…"></textarea>
+    <span class="overmsg">Drop to read the text from this file</span>
+  </div>
+  <p class="uploadrow">or <button class="btn link" type="button" id="uploadBtn">upload a file</button> (PDF, Word, text) · up to 5 MB</p>
+  <input type="file" id="file" class="sr" accept=".pdf,.docx,.txt,.md" tabindex="-1" aria-hidden="true">
+  <p id="reading" class="hint hidden" aria-live="polite">Reading <span id="rname"></span>…</p>
+  <p id="fmsg" class="inlinemsg hidden" role="alert"></p>
+  <div class="row">
+    <button class="btn primary" type="button" id="checkBtn">Check request</button>
+    <span class="hint"><span id="chars">0</span> / <span id="lim">6,000</span> · Ctrl+Enter</span>
+  </div>
+  <p class="hint">Emails, phone numbers and links are masked before anything leaves your browser. Names are not detected, so remove them if needed. English only for now.</p>
+  <div class="examples">
+    <p class="hint" style="margin:0 0 8px">No request handy? Try one:</p>
+    <div class="row" style="margin:0">
+      <button class="btn sm" type="button" data-ex>Bakery website</button>
+      <button class="btn sm" type="button" data-ex>Expense-tracker app</button>
+      <button class="btn sm" type="button" data-ex>Logo refresh</button>
+    </div>
+    <p class="demo">Mockup only, preview the file messages: <button class="btn link" type="button" data-msg="This file has no selectable text. Copy the text in, or type the key parts.">scanned PDF</button> · <button class="btn link" type="button" data-msg="This file has 21,400 characters; the limit is 15,000. Paste the section that describes the project.">too long</button> · <button class="btn link" type="button" data-msg="BriefReady reads PDF, Word (.docx) and text files up to 5 MB.">wrong type</button></p>
+  </div>
+</main>
+
+<!-- STEP 2 -->
+<div id="step2" class="work hidden">
+  <section class="source" aria-labelledby="srcH">
+    <h2 id="srcH">Client request</h2>
+    <p class="reqtext" id="reqtext">Hi, we're a small bakery and need a <span class="q u" data-i="u2"><span class="vague" title="Vague: what does modern mean here?">modern</span> website</span> <span class="q u" data-i="u4"><span class="vague" title="Vague: no date given">ASAP</span></span>. <span class="q u" data-i="u1"><span class="vague" title="Hedge">Probably</span> 4-5 pages: home, menu, about us and contact</span>. Customers should be able to <span class="q c" data-i="c1">order cakes online and pay by card</span>. <span class="q u" data-i="u3">Keep it <span class="vague" title="Vague style word">clean</span> and <span class="vague" title="Vague style word">simple</span>, like our Instagram</span>. <span class="q c" data-i="c2">Budget is $600</span>. <span class="q c" data-i="c3">Our logo is ready</span> but <span class="q u" data-i="u5">we haven't written the text yet</span>. Can you get it done <span class="vague" title="Vague: no date given">quickly</span>? Thanks, Priya <span class="masked">[email]</span></p>
+    <p class="hint note">Underlined: quoted in the review. Dashed box: vague word. Grey tag: masked before sending.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="resH">
+    <h2 id="resH" class="sr">Result</h2>
+    <div id="loading" class="hidden" aria-live="polite">
+      <p class="hint"><strong>Rule check done.</strong> 6 vague words found · Asking the AI…</p>
+      <div class="skel" style="width:70%"></div><div class="skel"></div><div class="skel" style="width:85%"></div><div class="skel" style="width:60%"></div>
+    </div>
+    <div id="result">
+      <div class="summary">
+        <span class="type">Website</span>
+        <span class="badge b-c">✓ 3 Confirmed</span><span class="badge b-u">? 5 Unclear</span><span class="badge b-m">– 4 Missing</span>
+      </div>
+      <p class="proof"><strong>8 quotes checked against your text</strong> · 1 rejected because it wasn't in the request</p>
+      <details class="rejected"><summary>Show rejected quote</summary>
+        <p>The AI quoted "we already have hosting" for <b>Hosting</b>. Those words are not in the request, so Hosting is marked Missing.</p>
+      </details>
+
+      <div role="tablist" aria-label="Result views">
+        <button role="tab" id="t-review" aria-controls="p-review" aria-selected="true">Review</button>
+        <button role="tab" id="t-brief" aria-controls="p-brief" aria-selected="false" tabindex="-1">Brief</button>
+        <button role="tab" id="t-qs" aria-controls="p-qs" aria-selected="false" tabindex="-1">Questions <span class="count">8</span></button>
+      </div>
+
+      <div role="tabpanel" id="p-review" aria-labelledby="t-review">
+        <ul class="items">
+          <li class="item" id="i-c1"><span class="badge b-c">✓ Confirmed</span><div><span class="dec">Features</span><blockquote>“<button type="button" data-q="c1">order cakes online and pay by card</button>”</blockquote></div><span class="why">Two features are named clearly.</span></li>
+          <li class="item" id="i-c2"><span class="badge b-c">✓ Confirmed</span><div><span class="dec">Budget</span><blockquote>“<button type="button" data-q="c2">Budget is $600</button>”</blockquote></div><span class="why">A fixed amount is stated.</span></li>
+          <li class="item" id="i-c3"><span class="badge b-c">✓ Confirmed</span><div><span class="dec">Brand assets</span><blockquote>“<button type="button" data-q="c3">Our logo is ready</button>”</blockquote></div><span class="why">The client has a logo. Colours and fonts are not mentioned.</span></li>
+          <li class="item" id="i-u1"><span class="badge b-u">? Unclear</span><div><span class="dec">Pages</span><blockquote>“<button type="button" data-q="u1">Probably 4-5 pages: home, menu, about us and contact</button>”</blockquote></div><span class="why">A range and "probably"; only 4 pages are named.</span></li>
+          <li class="item" id="i-u4"><span class="badge b-u">? Unclear</span><div><span class="dec">Deadline</span><blockquote>“<button type="button" data-q="u4">ASAP</button>”</blockquote></div><span class="why">"ASAP" and "quickly" give no date.</span></li>
+          <li class="item" id="i-u5"><span class="badge b-u">? Unclear</span><div><span class="dec">Content owner</span><blockquote>“<button type="button" data-q="u5">we haven't written the text yet</button>”</blockquote></div><span class="why">The text isn't written, and who writes it isn't said.</span></li>
+          <li class="item" id="i-u2"><span class="badge b-u">? Unclear</span><div><span class="dec">Style</span><blockquote>“<button type="button" data-q="u2">modern website</button>”</blockquote></div><span class="why">Uses vague wording: "modern".</span></li>
+          <li class="item" id="i-u3"><span class="badge b-u">? Unclear</span><div><span class="dec">Style reference</span><blockquote>“<button type="button" data-q="u3">Keep it clean and simple, like our Instagram</button>”</blockquote></div><span class="why">Uses vague wording: "clean", "simple". One reference is given.</span></li>
+          <li class="item"><span class="badge b-m">– Missing</span><div><span class="dec">Revisions</span></div><span class="why">No number of change rounds is mentioned.</span></li>
+          <li class="item"><span class="badge b-m">– Missing</span><div><span class="dec">Definition of done</span></div><span class="why">Nothing says what "finished" means.</span></li>
+          <li class="item"><span class="badge b-m">– Missing</span><div><span class="dec">Hosting and domain</span></div><span class="why">The AI's quote was not found in your request, so this is Missing.</span></li>
+          <li class="item"><span class="badge b-m">– Missing</span><div><span class="dec">Who approves</span></div><span class="why">No approver is named.</span></li>
+        </ul>
+      </div>
+
+      <div role="tabpanel" id="p-brief" aria-labelledby="t-brief" class="brief hidden">
+        <p class="hint" style="margin-top:0">Built only from Confirmed items. Everything else reads "To be confirmed". Click any field to edit it.</p>
+        <div class="f"><label for="b1">Project</label><input id="b1" value="Website for a small bakery"></div>
+        <div class="f"><label for="b2">Features</label><input id="b2" value="Order cakes online and pay by card"><span class="src">From: “order cakes online and pay by card”</span></div>
+        <div class="f"><label for="b3">Budget</label><input id="b3" value="$600"><span class="src">From: “Budget is $600”</span></div>
+        <div class="f"><label for="b4">Brand assets</label><input id="b4" value="Logo supplied by client"><span class="src">From: “Our logo is ready”</span></div>
+        <div class="f"><label for="b5">Pages</label><input id="b5" placeholder="To be confirmed"><span class="src">Unclear, see question 4</span></div>
+        <div class="f"><label for="b6">Deadline</label><input id="b6" placeholder="To be confirmed"><span class="src">Unclear, see question 2</span></div>
+        <div class="f"><label for="b7">Content</label><input id="b7" placeholder="To be confirmed"></div>
+        <div class="f"><label for="b8">Revisions</label><input id="b8" placeholder="To be confirmed"></div>
+        <div class="f"><label for="b9">Done when</label><input id="b9" placeholder="To be confirmed"></div>
+        <h3 style="font-size:15px;margin:24px 0 0">Deliverables</h3>
+        <ul class="deliv">
+          <li><input type="checkbox" id="d1"><label for="d1">Online cake ordering</label></li>
+          <li><input type="checkbox" id="d2"><label for="d2">Card payment</label></li>
+          <li><input type="checkbox" id="d3"><label for="d3">Client logo placed on site</label></li>
+          <li class="tbc">Page list: to be confirmed</li>
+        </ul>
+      </div>
+
+      <div role="tabpanel" id="p-qs" aria-labelledby="t-qs" class="hidden">
+        <p class="hint" style="margin-top:0">Most-often-missing first, based on our study of 20 real job posts. Edit, reorder or delete before copying.</p>
+        <ol class="qs">
+          <li><textarea class="qtext" rows="1" aria-label="Question 1">How many rounds of changes are included before the site is final?</textarea><span class="tools"><button class="icon" aria-label="Move question 1 down">↓</button><button class="icon" aria-label="Delete question 1">✕</button></span><span class="meta"><span class="p1">High priority</span> · Revisions: missing</span></li>
+          <li><textarea class="qtext" rows="1" aria-label="Question 2">You said “ASAP”. What exact date do you need the site live, and is it fixed?</textarea><span class="tools"><button class="icon" aria-label="Move question 2 up">↑</button><button class="icon" aria-label="Delete question 2">✕</button></span><span class="meta"><span class="p1">High priority</span> · Deadline: unclear</span></li>
+          <li><textarea class="qtext" rows="1" aria-label="Question 3">Who will write the page text, and when will it be ready?</textarea><span class="tools"><button class="icon" aria-label="Move question 3 up">↑</button><button class="icon" aria-label="Delete question 3">✕</button></span><span class="meta"><span class="p1">High priority</span> · Content owner: unclear</span></li>
+          <li><textarea class="qtext" rows="1" aria-label="Question 4">You listed home, menu, about us and contact. Is there a fifth page?</textarea><span class="tools"><button class="icon" aria-label="Move question 4 up">↑</button><button class="icon" aria-label="Delete question 4">✕</button></span><span class="meta">Pages: unclear</span></li>
+          <li><textarea class="qtext" rows="1" aria-label="Question 5">What has to work for you to call the site finished?</textarea><span class="tools"><button class="icon" aria-label="Move question 5 up">↑</button><button class="icon" aria-label="Delete question 5">✕</button></span><span class="meta">Definition of done: missing</span></li>
+          <li><textarea class="qtext" rows="1" aria-label="Question 6">Who gives final approval on the design and the launch?</textarea><span class="tools"><button class="icon" aria-label="Move question 6 up">↑</button><button class="icon" aria-label="Delete question 6">✕</button></span><span class="meta">Who approves: missing</span></li>
+          <li><textarea class="qtext" rows="1" aria-label="Question 7">Do you already have a domain and hosting, or should I set them up?</textarea><span class="tools"><button class="icon" aria-label="Move question 7 up">↑</button><button class="icon" aria-label="Delete question 7">✕</button></span><span class="meta">Hosting: missing</span></li>
+          <li><textarea class="qtext" rows="1" aria-label="Question 8">Apart from your Instagram, can you share 2–3 websites whose look you like?</textarea><span class="tools"><button class="icon" aria-label="Move question 8 up">↑</button><button class="icon" aria-label="Delete question 8">✕</button></span><span class="meta">Style: unclear</span></li>
+        </ol>
+      </div>
+
+      <div class="copybar">
+        <button class="btn primary" type="button" data-copy="Questions copied">Copy questions</button>
+        <button class="btn" type="button" data-copy="Brief and questions copied">Copy brief + questions</button>
+        <button class="btn link" type="button" data-copy="Copied as Markdown">as Markdown</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" role="status" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const ex=`Hi, we're a small bakery and need a modern website ASAP. Probably 4-5 pages: home, menu, about us and contact. Customers should be able to order cakes online and pay by card. Keep it clean and simple, like our Instagram. Budget is $600. Our logo is ready but we haven't written the text yet. Can you get it done quickly? Thanks, Priya (priya@example.com)`;
+const req=$('#req');req.addEventListener('input',()=>$('#chars').textContent=req.value.length);
+function run(){$('#step1').classList.add('hidden');$('#step2').classList.remove('hidden');$('#loading').classList.remove('hidden');$('#result').classList.add('hidden');
+  setTimeout(()=>{$('#loading').classList.add('hidden');$('#result').classList.remove('hidden')},1200)}
+$('#checkBtn').onclick=run;req.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key==='Enter')run()});
+$$('[data-ex]').forEach(b=>b.onclick=()=>{req.value=ex;req.dispatchEvent(new Event('input'));run()});
+$('#newBtn').onclick=()=>{$('#step2').classList.add('hidden');$('#step1').classList.remove('hidden');req.focus()};
+const tabs=$$('[role=tab]');
+function sel(t){tabs.forEach(x=>{const on=x===t;x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1;$('#'+x.getAttribute('aria-controls')).classList.toggle('hidden',!on)});t.focus()}
+tabs.forEach((t,i)=>{t.onclick=()=>sel(t);t.onkeydown=e=>{if(e.key==='ArrowRight')sel(tabs[(i+1)%tabs.length]);if(e.key==='ArrowLeft')sel(tabs[(i-1+tabs.length)%tabs.length])}});
+function flash(el){el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),700)}
+$$('[data-q]').forEach(b=>b.onclick=()=>{const s=$(`.q[data-i="${b.dataset.q}"]`);s.scrollIntoView({block:'center',behavior:'smooth'});flash(s)});
+$$('.q').forEach(s=>s.onclick=()=>{sel(tabs[0]);const it=$('#i-'+s.dataset.i);if(it){it.scrollIntoView({block:'center',behavior:'smooth'});flash(it)}});
+$$('[data-copy]').forEach(b=>b.onclick=()=>{const t=$('#toast');t.textContent=b.dataset.copy;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2000)});
+
+/* file upload (simulated: the real app extracts text with PDF.js / mammoth.js) */
+const fileIn=$('#file'),drop=$('#drop');
+function msg(t){const m=$('#fmsg');m.textContent=t;m.classList.toggle('hidden',!t)}
+function loadFile(f){msg('');$('#rname').textContent=f.name;$('#reading').classList.remove('hidden');
+  setTimeout(()=>{$('#reading').classList.add('hidden');req.value=ex.replace(' (priya@example.com)','');req.dispatchEvent(new Event('input'));
+  $('#fname').textContent=f.name;$('#fchars').textContent=req.value.length.toLocaleString();$('#chip').classList.remove('hidden');$('#lim').textContent='15,000'},700)}
+$('#uploadBtn').onclick=()=>fileIn.click();
+fileIn.onchange=()=>fileIn.files[0]&&loadFile(fileIn.files[0]);
+['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',ev=>{const f=ev.dataTransfer.files[0];if(f)loadFile(f)});
+$('#removeFile').onclick=()=>{$('#chip').classList.add('hidden');$('#lim').textContent='6,000';req.value='';req.dispatchEvent(new Event('input'));req.focus()};
+$$('[data-msg]').forEach(b=>b.onclick=()=>{$('#chip').classList.add('hidden');msg(b.dataset.msg)});
+</script>
+</body>
+</html>
