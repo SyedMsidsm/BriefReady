@@ -20,7 +20,7 @@ describe("budget wording", () => {
   const budget = (text: string) =>
     verifyItems(text, [{ decision: "budget", label: "confirmed", summary: "", quote: text, reason: "r" }])[0].label;
 
-  test.each(["The budget is $500, non-negotiable.", "Our price is fixed and not negotiable.", "The price isn't negotiable."])(
+  test.each(["The budget is $500, non-negotiable.", "Our price is $500 and not negotiable.", "The $500 price isn't negotiable."])(
     "%s stays Confirmed",
     (text) => expect(budget(text)).toBe("confirmed"),
   );

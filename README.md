@@ -115,7 +115,7 @@ The backup is from a different model family and is the fastest. Details:
 
 ## Tests
 
-- 215 unit tests cover the quote checker, masking, labelling rules, file reading and the server route.
+- 218 unit tests cover the quote checker, masking, labelling rules, file reading and the server route.
 - Browser tests run the whole flow on the live site at desktop and phone width, with an
   [axe](https://github.com/dequelabs/axe-core) scan on each screen: no WCAG A or AA violations. It
   hasn't been tried with a screen reader by a person.

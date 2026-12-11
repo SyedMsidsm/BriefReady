@@ -27,7 +27,7 @@ test("each hit points at its words and carries a reason and a question", () => {
   const [hit] = detectVague(text);
   expect(text.slice(hit.start, hit.end)).toBe("modern");
   expect(hit.reason).not.toBe("");
-  expect(hit.question).toBe("Can you share 2–3 sites or apps whose look you like?");
+  expect(hit.question).toBe("Can you share 2–3 examples whose look you like?");
 });
 
 test("matches phrases across line breaks, longest first", () => {

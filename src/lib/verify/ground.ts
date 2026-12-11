@@ -41,6 +41,9 @@ const PAGE_RANGE = new RegExp(`\\b${NUMBER}\\s*(?:-|–|—|to\\b|or\\b)\\s*${NU
 const PRICE_OPEN =
   /(?<!\bnot )\bopen to (?:proposals|offers|quotes)\b|\b(?:budget|price)\b(?:(?!\bno[tn]\b|n['’]t\b)[^.\n]){0,20}\bnegotiable\b/i;
 
+// "Send me a fixed-price quote" talks about money without giving an amount.
+const AMOUNT = /\d|[$€£₹]|\b(?:hundred|thousand|lakhs?|grand|dollars?|rupees?|euros?|pounds?|free|unpaid)\b/i;
+
 // "Make it modern" is vague. "A simple page that lists our terms, linked from the footer" is not:
 // in a sentence this long, a describing word doesn't hide what is being asked for.
 const DETAILED_WORDS = 12;
@@ -76,6 +79,10 @@ export function ground(item: Item, vague: VagueHit[], request: string): Item {
 
   if (item.label === "confirmed" && item.decision === "budget" && PRICE_OPEN.test(request)) {
     return { ...item, label: "unclear", reason: "The request also says the price is open" };
+  }
+
+  if (item.label === "confirmed" && item.decision === "budget" && !AMOUNT.test(quote.text)) {
+    return { ...item, label: "unclear", reason: "No amount is given" };
   }
 
   // Vague wins: the AI can't call something Confirmed that the rules flag as vague.

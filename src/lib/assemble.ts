@@ -46,7 +46,7 @@ export function assemble(projectType: ProjectType, aiItems: Item[] | null, vague
   return {
     items,
     brief: buildBrief(items),
-    deliverables: buildDeliverables(items),
-    questions: buildQuestions(items, vague),
+    deliverables: buildDeliverables(items, projectType),
+    questions: buildQuestions(items, vague, projectType),
   };
 }

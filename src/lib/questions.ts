@@ -1,6 +1,6 @@
 // What to ask the client, from templates, most-often-missing first (SPEC section 8).
-import { DECISION_NAMES } from "./names";
-import type { DecisionKey, Item, Question, VagueHit } from "./schema";
+import { decisionName } from "./names";
+import type { DecisionKey, Item, ProjectType, Question, VagueHit } from "./schema";
 
 // From our study: revisions, deadline and content owner were missing or unclear most often.
 const PRIORITY: Partial<Record<DecisionKey, 1 | 2>> = {
@@ -38,7 +38,7 @@ function shorten(quote: string) {
   return text.length > 80 ? `${text.slice(0, 77).trimEnd()}…` : text;
 }
 
-export function buildQuestions(items: Item[], vague: VagueHit[]): Question[] {
+export function buildQuestions(items: Item[], vague: VagueHit[], type: ProjectType = "general"): Question[] {
   const asked = new Set<string>();
   const open = items.filter((item) => {
     if (item.label === "confirmed") return false;
@@ -54,7 +54,10 @@ export function buildQuestions(items: Item[], vague: VagueHit[]): Question[] {
 
   const fromItems = open.map((item) => {
     const { decision, quote, label } = item;
-    let text = TEMPLATES[decision];
+    let text =
+      decision === "pages_screens" && type === "design_branding"
+        ? "Which files do you need, in which formats, and where will they be used?"
+        : TEMPLATES[decision];
     if (quote) {
       const hits = vague.filter((v) => overlaps(v, item));
       const hit = hits[0];
@@ -69,7 +72,7 @@ export function buildQuestions(items: Item[], vague: VagueHit[]): Question[] {
       decision,
       text,
       priority: PRIORITY[decision] ?? 3,
-      reason: `${DECISION_NAMES[decision]}: ${label}`,
+      reason: `${decisionName(decision, type)}: ${label}`,
     } satisfies Question;
   });
 

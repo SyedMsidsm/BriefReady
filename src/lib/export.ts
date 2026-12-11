@@ -1,6 +1,6 @@
 // Plain text and Markdown for copying.
 import { CHECKLISTS } from "./checklist";
-import { DECISION_NAMES, PROJECT_NAMES } from "./names";
+import { decisionName, PROJECT_NAMES } from "./names";
 import type { Analysis, DecisionKey, ProjectType, Question, Report } from "./schema";
 
 /** Every decision the brief should show, whether or not it has been confirmed. */
@@ -17,7 +17,7 @@ export function questionsText(questions: Question[]) {
 
 export function briefText({ projectType, brief, deliverables, assumptions = [] }: Report, markdown = false) {
   const fields = briefDecisions(projectType, brief).map((decision) => {
-    const name = DECISION_NAMES[decision];
+    const name = decisionName(decision, projectType);
     const value = brief[decision]?.trim() || "To be confirmed";
     return markdown ? `- **${name}:** ${value}` : `${name}: ${value}`;
   });

@@ -6,7 +6,7 @@ import { flushSync } from "react-dom";
 import { changeType, relabel, removeItem } from "../lib/edit";
 import { bothText, briefText, questionsText } from "../lib/export";
 import { segments } from "../lib/highlight";
-import { DECISION_NAMES, LABELS, PROJECT_NAMES } from "../lib/names";
+import { decisionName, LABELS, PROJECT_NAMES } from "../lib/names";
 import type { Item, Label, ProjectType, Report, Sent, VagueHit } from "../lib/schema";
 import { BriefPanel, type Edit } from "./brief-panel";
 import { QuestionsPanel } from "./questions-panel";
@@ -295,7 +295,7 @@ function Results({
               {rejected.map((item) => (
                 <li key={item.id} className="mt-1">
                   The AI quoted “<span className="font-serif">{item.rejectedQuote}</span>” for{" "}
-                  <b>{DECISION_NAMES[item.decision]}</b>. Those words are not in the request, so they were thrown out.
+                  <b>{decisionName(item.decision, projectType)}</b>. Those words are not in the request, so they were thrown out.
                 </li>
               ))}
             </ul>
@@ -341,7 +341,7 @@ function Results({
                 <Badge label={item.label} />
               </span>
               <div>
-                <h3 className="font-semibold">{DECISION_NAMES[item.decision]}</h3>
+                <h3 className="font-semibold">{decisionName(item.decision, projectType)}</h3>
                 {item.quote && (
                   <blockquote className="mt-1 font-serif">
                     “
@@ -363,7 +363,7 @@ function Results({
                       <button
                         type="button"
                         onClick={() => setLabel(item.id, item.label === "confirmed" ? "unclear" : "confirmed")}
-                        aria-label={`Mark ${item.label === "confirmed" ? "unclear" : "confirmed"}: ${DECISION_NAMES[item.decision]}`}
+                        aria-label={`Mark ${item.label === "confirmed" ? "unclear" : "confirmed"}: ${decisionName(item.decision, projectType)}`}
                         className="cursor-pointer underline"
                       >
                         Mark {item.label === "confirmed" ? "unclear" : "confirmed"}
@@ -372,7 +372,7 @@ function Results({
                     <button
                       type="button"
                       onClick={() => remove(item.id)}
-                      aria-label={`Remove ${DECISION_NAMES[item.decision]}`}
+                      aria-label={`Remove ${decisionName(item.decision, projectType)}`}
                       className="cursor-pointer underline"
                     >
                       Remove

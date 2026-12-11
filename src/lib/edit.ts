@@ -5,7 +5,7 @@ import { addMissing, CHECKLISTS } from "./checklist";
 import { buildQuestions } from "./questions";
 import type { DecisionKey, Item, ProjectType, Report, VagueHit } from "./schema";
 
-function withItems(report: Report, items: Item[], vague: VagueHit[]): Report {
+function withItems(report: Report, items: Item[], vague: VagueHit[], type = report.projectType): Report {
   // Brief: a field the user changed stays as they left it.
   const was = buildBrief(report.items);
   const now = buildBrief(items);
@@ -17,8 +17,8 @@ function withItems(report: Report, items: Item[], vague: VagueHit[]): Report {
   }
 
   // Deliverables: only the lines that no longer apply go, and only new ones are added.
-  const oldLines = new Set(buildDeliverables(report.items).map((d) => d.text));
-  const newLines = buildDeliverables(items);
+  const oldLines = new Set(buildDeliverables(report.items, report.projectType).map((d) => d.text));
+  const newLines = buildDeliverables(items, type);
   const stillThere = new Set(newLines.map((d) => d.text));
   const deliverables = [
     ...report.deliverables.filter((d) => !oldLines.has(d.text) || stillThere.has(d.text)),
@@ -26,8 +26,8 @@ function withItems(report: Report, items: Item[], vague: VagueHit[]): Report {
   ];
 
   // Questions: the user's wording, order and deletions are kept.
-  const before = new Map(buildQuestions(report.items, vague).map((q) => [q.id, q]));
-  const after = buildQuestions(items, vague);
+  const before = new Map(buildQuestions(report.items, vague, report.projectType).map((q) => [q.id, q]));
+  const after = buildQuestions(items, vague, type);
   const byId = new Map(after.map((q) => [q.id, q]));
   const questions = report.questions.flatMap((mine) => {
     const old = before.get(mine.id);
@@ -41,13 +41,13 @@ function withItems(report: Report, items: Item[], vague: VagueHit[]): Report {
     questions.splice(at === -1 ? questions.length : at, 0, added);
   }
 
-  return { ...report, items, brief, deliverables, questions };
+  return { ...report, projectType: type, items, brief, deliverables, questions };
 }
 
 export function changeType(report: Report, projectType: ProjectType, vague: VagueHit[]): Report {
   const found = report.items.filter((item) => item.origin === "ai");
   const items = addMissing(projectType, found, report.meta.aiUsed);
-  return { ...withItems(report, items, vague), projectType };
+  return withItems(report, items, vague, projectType);
 }
 
 /** Only a point that quotes the client can be Confirmed or Unclear. */

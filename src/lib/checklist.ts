@@ -36,7 +36,9 @@ export function addMissing(projectType: ProjectType, items: Item[], aiUsed: bool
     .filter((decision) => !covered.has(decision))
     .map((decision): Item => {
       const implied = decision === "pages_screens" && screensImplied;
-      const reason = implied ? "Features are described, but the screens aren't listed" : NOT_MENTIONED[decision];
+      let reason = NOT_MENTIONED[decision];
+      if (implied) reason = "Features are described, but the screens aren't listed";
+      if (decision === "pages_screens" && projectType === "design_branding") reason = "The files needed aren't listed";
       return {
         id: `missing-${decision}`,
         decision,

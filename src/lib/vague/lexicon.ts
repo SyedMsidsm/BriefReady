@@ -5,7 +5,7 @@ export const LEXICON = [
   {
     category: "Style",
     reason: "A matter of taste, so it means something different to everyone.",
-    question: "Can you share 2–3 sites or apps whose look you like?",
+    question: "Can you share 2–3 examples whose look you like?",
     terms: [
       "modern(?:i[sz]ed?)?", "clean(?:er|est|ly)?", "sleek(?:er|est)?", "polished",
       "minimalis(?:tic|t|m)", "attractive(?:ly)?", "beautiful(?:ly)?",
@@ -35,9 +35,14 @@ export const LEXICON = [
     reason: "Has no target that can be measured.",
     question: "Is there a target, e.g. page load under 2 seconds on mobile?",
     terms: [
-      "light[ -]?weight", "fast[ -]loading", "snapp(?:y|ier|iest)", "responsive(?:ness)?",
-      "scalab(?:le|ility)",
+      "light[ -]?weight", "fast[ -]loading", "snapp(?:y|ier|iest)", "scalab(?:le|ility)",
     ],
+  },
+  {
+    category: "Performance",
+    reason: "Could mean fitting every screen size, or reacting quickly.",
+    question: "By responsive, do you mean it must work on phones and tablets, load fast, or both?",
+    terms: ["responsive(?:ness)?"],
   },
   {
     category: "Quantity",

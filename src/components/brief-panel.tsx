@@ -1,7 +1,7 @@
 "use client";
 
 import { briefDecisions } from "../lib/export";
-import { DECISION_NAMES } from "../lib/names";
+import { decisionName } from "../lib/names";
 import type { Report } from "../lib/schema";
 import { field, secondary } from "./styles";
 
@@ -27,7 +27,7 @@ export function BriefPanel({ report, onEdit }: { report: Report; onEdit: Edit })
         {briefDecisions(projectType, brief).map((decision) => (
           <div key={decision} className="grid items-start gap-x-3 border-b border-line py-2 sm:grid-cols-[150px_1fr]">
             <label htmlFor={`brief-${decision}`} className="py-1.5 font-semibold">
-              {DECISION_NAMES[decision]}
+              {decisionName(decision, projectType)}
             </label>
             <textarea
               id={`brief-${decision}`}

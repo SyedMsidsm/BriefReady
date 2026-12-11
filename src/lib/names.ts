@@ -15,6 +15,10 @@ export const DECISION_NAMES: Record<DecisionKey, string> = {
   other: "Other",
 };
 
+/** A design job has files to deliver, not pages or screens. */
+export const decisionName = (decision: DecisionKey, type: ProjectType) =>
+  decision === "pages_screens" && type === "design_branding" ? "Files needed" : DECISION_NAMES[decision];
+
 export const PROJECT_NAMES: Record<ProjectType, string> = {
   website: "Website",
   mobile_app: "Mobile app",
