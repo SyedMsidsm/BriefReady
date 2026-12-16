@@ -10,9 +10,15 @@ export interface Segment {
   masked: boolean;
 }
 
-export function segments(text: string, items: Item[], vague: VagueHit[]): Segment[] {
-  const quoted = items
-    .filter((item) => item.quote)
+export function segments(text: string, items: Item[], vague: VagueHit[], source = "request"): Segment[] {
+  // Each text shows only its own quotes. In the request, an answered point keeps the underline it had.
+  const here = items.map((item) =>
+    source === "request" && item.quote?.source === "reply"
+      ? { ...item, label: item.was?.label ?? item.label, quote: item.was?.quote }
+      : item,
+  );
+  const quoted = here
+    .filter((item) => item.quote?.source === source)
     .sort((a, b) => a.quote!.end - a.quote!.start - (b.quote!.end - b.quote!.start));
   const tags = Array.from(text.matchAll(/\[(?:email|phone|link)\]/g), (m) => ({
     start: m.index,

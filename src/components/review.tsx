@@ -4,12 +4,15 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { changeType, relabel, removeItem } from "../lib/edit";
+import { mask } from "../lib/mask";
+import { applyReply, asSent } from "../lib/reply";
 import { bothText, briefText, questionsText } from "../lib/export";
 import { segments } from "../lib/highlight";
 import { decisionName, LABELS, PROJECT_NAMES } from "../lib/names";
 import type { Item, Label, ProjectType, Report, Sent, VagueHit } from "../lib/schema";
 import { BriefPanel, type Edit } from "./brief-panel";
 import { QuestionsPanel } from "./questions-panel";
+import { ReplyBox } from "./reply-box";
 import { primary, secondary } from "./styles";
 
 const BADGES: Record<Label, { icon: string; name: string; style: string }> = {
@@ -84,7 +87,7 @@ export function Review({
       <h1 ref={heading} tabIndex={-1} className="sr-only">
         Check of the client request
       </h1>
-      <Source sent={sent} items={report?.items ?? []} onPick={showItem} />
+      <Source sent={sent} items={report?.items ?? []} reply={report?.reply} onPick={showItem} />
       <div className="w-full max-w-[820px] min-w-0 p-4 md:px-8 md:py-6">
         {report ? (
           <Results
@@ -119,7 +122,17 @@ export function Review({
   );
 }
 
-function Source({ sent, items, onPick }: { sent: Sent; items: Item[]; onPick: (id: string) => void }) {
+function Source({
+  sent,
+  items,
+  reply,
+  onPick,
+}: {
+  sent: Sent;
+  items: Item[];
+  reply?: string;
+  onPick: (id: string) => void;
+}) {
   const reachable = new Set<string>(); // one tab stop per quote, even when it is split into pieces
 
   return (
@@ -173,6 +186,22 @@ function Source({ sent, items, onPick }: { sent: Sent; items: Item[]; onPick: (i
       <p className="mt-3 text-sm text-muted">
         Solid underline: confirmed. Dotted underline: unclear. Dashed box: vague word.
       </p>
+      {reply && (
+        <>
+          <h2 className="mt-5 mb-3 text-sm font-semibold tracking-wider text-muted uppercase">Client&apos;s reply</h2>
+          <p className="rounded-control border border-line bg-surface px-5 py-4 font-serif text-lg leading-8 break-words whitespace-pre-wrap">
+            {segments(reply, items, [], "reply").map((part) => (
+              <span
+                key={part.start}
+                className={part.items.length ? "underline decoration-2 underline-offset-4" : undefined}
+                data-items={part.items.map((i) => i.id).join(" ") || undefined}
+              >
+                {part.text}
+              </span>
+            ))}
+          </p>
+        </>
+      )}
       {sent.masked.length > 0 && (
         <p className="mt-1 text-sm break-words text-muted">
           Masked before sending: {sent.masked.map((m) => m.value).join(", ")}
@@ -203,6 +232,7 @@ function Results({
   const [allQuestions, setAllQuestions] = useState(false);
   const [markdown, setMarkdown] = useState(false);
   const [withChoices, setWithChoices] = useState(true);
+  const [replying, setReplying] = useState(false);
   const [toast, setToast] = useState<{ message: string; undo?: () => void } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const shown = allQuestions ? questions : questions.slice(0, TOP_QUESTIONS);
@@ -216,13 +246,28 @@ function Results({
     timer.current = setTimeout(() => setToast(null), undo ? 8000 : 2000);
   }
 
-  async function copy(text: string, done: string) {
+  /** `asked`: the text holds the questions, so answer codes will refer to this list. */
+  async function copy(text: string, done: string, asked = false) {
     try {
       await navigator.clipboard.writeText(text);
+      if (asked) onEdit((r) => ({ ...r, sentList: asSent(shown, withChoices) }));
       notify(done);
     } catch {
       notify("Your browser blocked copying");
     }
+  }
+
+  function readReply(text: string) {
+    const before = report;
+    const result = applyReply(report, mask(text).text, vague);
+    if (result.report !== before) {
+      onEdit(() => result.report);
+      notify("Reply read", () => {
+        onEdit(() => before);
+        setToast(null);
+      });
+    }
+    return result.changes;
   }
 
   function deleteQuestion(index: number) {
@@ -314,6 +359,8 @@ function Results({
           </details>
         ))}
 
+      {replying && <ReplyBox onRead={readReply} />}
+
       <div role="tablist" aria-label="Result views" className="mt-5 mb-4 flex gap-6 border-b border-line">
         {TABS.map(([id, name], index) => (
           <button
@@ -365,6 +412,12 @@ function Results({
                       {/* Inside the button, or a long quote pushes its marks onto lines of their own. */}
                       “{item.quote.text}”
                     </button>
+                    {item.quote.source === "reply" && (
+                      <span className="font-sans text-sm text-muted">
+                        {" "}
+                        in the reply{item.was && `, was ${item.was.label}`}
+                      </span>
+                    )}
                   </blockquote>
                 )}
                 <p className="mt-1 text-sm text-muted">{item.reason}</p>
@@ -424,11 +477,11 @@ function Results({
         )}
       </div>
 
-      <div className="sticky bottom-0 mt-6 flex flex-wrap items-center gap-2 border-t border-line bg-paper py-3">
+      <div className="sticky bottom-0 mt-6 flex flex-wrap items-center gap-2 border-t border-line bg-paper py-3 max-sm:gap-1.5 max-sm:py-2 max-sm:text-sm max-sm:[&>button]:px-2.5 max-sm:[&>button]:py-1.5">
         {toCopy > 0 && (
           <button
             type="button"
-            onClick={() => copy(questionsText(shown, { choices: withChoices }), "Questions copied")}
+            onClick={() => copy(questionsText(shown, { choices: withChoices }), "Questions copied", true)}
             className={primary}
           >
             Copy {toCopy} {toCopy === 1 ? "question" : "questions"}
@@ -439,10 +492,22 @@ function Results({
         </button>
         <button
           type="button"
-          onClick={() => copy(bothText(report, shown, markdown, withChoices), "Brief and questions copied")}
+          onClick={() => copy(bothText(report, shown, markdown, withChoices), "Brief and questions copied", true)}
           className={secondary}
         >
           Copy both
+        </button>
+        <button
+          type="button"
+          aria-expanded={replying}
+          onClick={() => {
+            // The box is at the top of the results; its field takes the focus and scrolls there.
+            if (replying) document.getElementById("reply")?.focus();
+            else setReplying(true);
+          }}
+          className={secondary}
+        >
+          Got the client&apos;s reply? Paste it here
         </button>
         <label className="flex cursor-pointer items-center gap-1.5 text-sm text-muted">
           <input type="checkbox" checked={markdown} onChange={(e) => setMarkdown(e.target.checked)} />

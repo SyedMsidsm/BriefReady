@@ -67,6 +67,28 @@ test("example, review, edit, copy and reopen", async ({ page }) => {
   await expect(page.getByLabel("Question 1", { exact: true })).toHaveValue("My own question?");
 });
 
+test("answer codes from the client fill the brief", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Bakery website" }).click();
+  await page.getByRole("button", { name: /^Copy \d+ questions$/ }).click();
+  await expect(page.getByText("Questions copied")).toBeVisible();
+
+  await page.getByRole("button", { name: "Got the client's reply? Paste it here" }).click();
+  await page.getByLabel("The client's reply").fill("1b, 2a, 9z");
+  await page.getByRole("button", { name: "Read reply" }).click();
+  await expect(page.getByText("Revisions: Missing → Confirmed (2 rounds)")).toBeVisible();
+  await expect(page.getByText("there is no question 9")).toBeVisible();
+  expect(await noSidewaysScroll(page)).toBe(true);
+  await expectAccessible(page);
+
+  // The same reply again changes nothing.
+  await page.getByRole("button", { name: "Read reply" }).click();
+  await expect(page.getByText("Nothing new")).toBeVisible();
+
+  await page.getByRole("tab", { name: "Brief" }).click();
+  await expect(page.getByLabel("Revisions", { exact: true })).toHaveValue("2 rounds");
+});
+
 test("an uploaded text file is read into the box", async ({ page }) => {
   await page.goto("/");
   await page.locator('input[type="file"]').setInputFiles({

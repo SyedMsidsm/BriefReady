@@ -5,7 +5,7 @@ import { addMissing, CHECKLISTS } from "./checklist";
 import { buildQuestions } from "./questions";
 import type { DecisionKey, Item, ProjectType, Report, VagueHit } from "./schema";
 
-function withItems(report: Report, items: Item[], vague: VagueHit[], type = report.projectType): Report {
+export function withItems(report: Report, items: Item[], vague: VagueHit[], type = report.projectType): Report {
   // Brief: a field the user changed stays as they left it.
   const was = buildBrief(report.items);
   const now = buildBrief(items);
@@ -49,7 +49,7 @@ function withItems(report: Report, items: Item[], vague: VagueHit[], type = repo
 }
 
 export function changeType(report: Report, projectType: ProjectType, vague: VagueHit[]): Report {
-  const found = report.items.filter((item) => item.origin === "ai");
+  const found = report.items.filter((item) => item.origin !== "checklist");
   const items = addMissing(projectType, found, report.meta.aiUsed);
   return withItems(report, items, vague, projectType);
 }

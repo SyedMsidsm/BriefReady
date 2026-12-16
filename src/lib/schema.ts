@@ -34,7 +34,7 @@ export interface Quote {
   start: number;
   end: number;
   match: "exact" | "fuzzy";
-  source: "request" | "reply"; // "reply" is for Round 3
+  source: "request" | "reply"; // positions are within that text
 }
 
 export interface Item {
@@ -44,7 +44,8 @@ export interface Item {
   summary: string;
   reason: string;
   quote?: Quote;
-  origin: "ai" | "checklist";
+  origin: "ai" | "checklist" | "reply";
+  was?: { label: Label; quote?: Quote }; // before the client's reply
   rejectedQuote?: string; // the model's quote that failed verification
 }
 
@@ -111,5 +112,7 @@ export interface Sent {
 /** The part of an analysis the screen shows, and the user can edit. */
 export type Report = Pick<Analysis, "projectType" | "items" | "brief" | "deliverables" | "questions"> & {
   assumptions?: string[]; // the user's own guesses, kept apart from the brief
+  sentList?: Question[]; // the questions as last copied, which answer codes refer to
+  reply?: string; // what the client wrote back, contact details masked
   meta: Pick<Analysis["meta"], "aiUsed" | "quotesChecked" | "notice">;
 };

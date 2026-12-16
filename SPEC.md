@@ -251,6 +251,8 @@ Question text comes from **templates** for each decision, so it is reliable and 
 
 Every question has 2 to 4 answer choices from fixed lists (by decision, with their own for design jobs, or by vague-word group), editable one per line. The copied message has a one-line opening, numbered questions, lettered choices with "Other" last, and a reply example; a tick box leaves the choices out. "Not decided yet" and "Please suggest a price" leave a point open.
 
+Answer codes are read in the browser by rules, against the list as last copied: "1b, 2a", "1B,2A", "1b2a", "1-b", or with text ("2d: three rounds"). A line that isn't all codes is ordinary text. Two different answers, an open choice or "Other" without text leave the point open. An answered point keeps its place and remembers its old label.
+
 ---
 
 ## 9. AI providers and model choice: measured, not assumed

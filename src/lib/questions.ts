@@ -61,8 +61,11 @@ const wordChoices = (hit: VagueHit) => LEXICON.find((group) => group.question ==
 // For these the vague word itself is what to ask about; for the rest, the decision is.
 const ASK_ABOUT_THE_WORD: DecisionKey[] = ["features", "definition_of_done", "other"];
 
-const overlaps = (hit: VagueHit, item: Item) =>
-  !!item.quote && hit.start < item.quote.end && hit.end > item.quote.start;
+// Vague words are positions in the request, so an answered point uses its earlier quote.
+const overlaps = (hit: VagueHit, item: Item) => {
+  const quote = item.quote?.source === "reply" ? item.was?.quote : item.quote;
+  return !!quote && hit.start < quote.end && hit.end > quote.start;
+};
 
 function shorten(quote: string) {
   const text = quote.replace(/[.!?,;:]+$/, "");
@@ -90,7 +93,7 @@ export function buildQuestions(items: Item[], vague: VagueHit[], type: ProjectTy
         ? "Which files do you need, in which formats, and where will they be used?"
         : TEMPLATES[decision];
     let options = choicesFor(decision, type);
-    if (quote) {
+    if (quote?.source === "request") {
       const hits = vague.filter((v) => overlaps(v, item));
       const hit = hits[0];
       const aboutWord = !!hit && ASK_ABOUT_THE_WORD.includes(decision);
