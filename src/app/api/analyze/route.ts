@@ -107,7 +107,7 @@ export async function POST(request: Request) {
     projectType,
     maskedText: text,
     vague,
-    ...assemble(projectType, aiItems, vague),
+    ...assemble(projectType, aiItems, vague, text),
     conflicts: [],
     meta: {
       provider: "adaption",

@@ -2,6 +2,7 @@
 // if the server can't be reached.
 import { buildBrief, buildDeliverables } from "./brief";
 import { addMissing } from "./checklist";
+import { findConflicts, plainFacts, withConflicts } from "./conflicts";
 import { buildQuestions } from "./questions";
 import type { DecisionKey, Item, ProjectType, VagueHit } from "./schema";
 
@@ -40,8 +41,9 @@ function offTopic({ decision, quote, summary }: Item) {
 }
 
 /** `aiItems` is null when the AI didn't answer. */
-export function assemble(projectType: ProjectType, aiItems: Item[] | null, vague: VagueHit[]) {
-  const found = (aiItems ?? []).filter((item) => !offTopic(item));
+export function assemble(projectType: ProjectType, aiItems: Item[] | null, vague: VagueHit[], text = "") {
+  const onTopic = (aiItems ?? []).filter((item) => !offTopic(item));
+  const found = withConflicts(plainFacts(onTopic, text), findConflicts(text));
   const items = addMissing(projectType, found, aiItems !== null);
   return {
     items,

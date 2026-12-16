@@ -93,7 +93,10 @@ export function buildQuestions(items: Item[], vague: VagueHit[], type: ProjectTy
         ? "Which files do you need, in which formats, and where will they be used?"
         : TEMPLATES[decision];
     let options = choicesFor(decision, type);
-    if (quote?.source === "request") {
+    if (item.conflict && quote) {
+      text = `You said “${quote.text}” and also “${item.conflict.text}”. Which is correct?`;
+      options = [quote.text, item.conflict.text];
+    } else if (quote?.source === "request") {
       const hits = vague.filter((v) => overlaps(v, item));
       const hit = hits[0];
       const aboutWord = !!hit && ASK_ABOUT_THE_WORD.includes(decision);
@@ -125,7 +128,8 @@ export function buildQuestions(items: Item[], vague: VagueHit[], type: ProjectTy
     options: wordChoices(hit),
   }));
 
-  // Within a priority, Missing comes before Unclear.
-  const rank = (q: Question) => q.priority * 2 + (q.reason.endsWith("missing") ? 0 : 1);
+  // A contradiction is asked first. Within a priority, Missing comes before Unclear.
+  const clashed = new Set(items.filter((item) => item.conflict).map((item) => `q-${item.id}`));
+  const rank = (q: Question) => (clashed.has(q.id) ? 0 : q.priority * 2 + (q.reason.endsWith("missing") ? 0 : 1));
   return [...fromItems, ...fromWords].sort((a, b) => rank(a) - rank(b));
 }

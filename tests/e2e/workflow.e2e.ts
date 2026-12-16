@@ -137,3 +137,26 @@ test("with the reply reader down, codes still apply and the text stays", async (
   await expect(box).toHaveValue("1b\nand we need it live by June");
   await expect(page.getByRole("button", { name: "Read reply" })).toBeEnabled();
 });
+
+test("a request that contradicts itself is flagged, and the answer settles it", async ({ page }) => {
+  await page.goto("/");
+  await page.route("**/api/analyze", (route) => route.abort()); // the rules alone find it
+  await page.route("**/turnstile/**", (route) => route.abort());
+  await page.getByLabel("Client request").fill("We need a website with three - four pages. Our brief says 8 pages.");
+  await page.getByRole("button", { name: "Check request" }).click();
+
+  const chip = page.getByRole("button", { name: "1 contradiction" });
+  await expect(chip).toBeVisible({ timeout: 30_000 });
+  await chip.click();
+  await expect(page.getByText("but also")).toBeVisible();
+  expect(await noSidewaysScroll(page)).toBe(true);
+  await expectAccessible(page);
+
+  await page.getByRole("tab", { name: /Questions/ }).click();
+  await expect(page.getByLabel(/^Question \d+$/).first()).toHaveValue(/Which is correct\?/);
+  await page.getByRole("button", { name: /^Copy \d+ questions$/ }).click();
+  await page.getByRole("button", { name: "Got the client's reply? Paste it here" }).click();
+  await page.getByLabel("The client's reply").fill("1b");
+  await page.getByRole("button", { name: "Read reply" }).click();
+  await expect(chip).toHaveCount(0);
+});

@@ -97,7 +97,7 @@ export function Checker() {
               notice: answer.meta.notice,
             },
           }
-        : { projectType: "general", ...assemble("general", null, vague), meta: { aiUsed: false, quotesChecked: 0 } },
+        : { projectType: "general", ...assemble("general", null, vague, text), meta: { aiUsed: false, quotesChecked: 0 } },
     );
   }
 

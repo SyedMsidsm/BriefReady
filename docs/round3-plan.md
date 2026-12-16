@@ -149,19 +149,24 @@ across the 3 pairs, every quote found, nothing answered that the reply didn't an
 
 Rules in code: the same answer every time, and the promise is no false alarms.
 
-- [ ] Numbers: different counts of the same thing (pages, screens, revision rounds), in digits or
+- [x] Numbers: different counts of the same thing (pages, screens, revision rounds), in digits or
       words.
-- [ ] Dates: two deadlines that can't both be true, including "urgent" next to "no rush".
-- [ ] Budgets: two different figures, or a range next to a request for fixed-price quotes.
-- [ ] Platforms: "only X" next to another platform.
-- [ ] A count at the top ("1 contradiction") that jumps to it. The point turns Unclear, shows both
+- [x] Dates: two deadlines that can't both be true, including "urgent" next to "no rush".
+- [x] Budgets: two different figures, or a range next to a request for fixed-price quotes.
+- [x] Platforms: "only X" next to another platform.
+- [x] A count at the top ("1 contradiction") that jumps to it. The point turns Unclear, shows both
       quotes and asks which is correct, with both as choices. A reply is also compared with the request.
-- [ ] Safety net: a budget or deadline plainly in the text is never shown as Missing.
-- [ ] Tests: 5 seeded fixtures in our own words are found, including "three - four pages" against
+- [x] Safety net: a budget or deadline plainly in the text is never shown as Missing.
+- [x] Tests: 5 seeded fixtures in our own words are found, including "three - four pages" against
       "2–3 pages". 5 clean ones give nothing, including "3 pages now, 2 more later", "our old site had
       10 pages, we want 5", "iOS first, Android later", "$500 plus $50 hosting" and "2 landing pages
       and 5 pages".
 - [ ] Run it over the 20 study posts and contradictions written by someone else; read every hit.
+
+Result (17 Dec): on the 20 study posts it flags 02 and 04 (range next to fixed price) and 06 ("three -
+four pages" against "2–3 pages"). The study labelled 02's budget Confirmed. One false alarm (post 11,
+a bid deadline against a completion date) and 8 from made-up ordinary sentences were fixed and kept
+as tests. Contradictions written by someone else: not done yet.
 
 ### 5. Holds up without you
 

@@ -20,6 +20,10 @@ Built by Syed Musid Syed Mohsin (team Quanta) for CodeEncoders, Round 2.
 - Lists the questions for the client, with the decisions most often left out first. Each has 2 to 4
   answer choices you can edit. The copied message letters them, adds "Other" and asks the client to
   reply in one line, such as "1b, 2a, 3c".
+- Flags a request that contradicts itself, such as "three - four pages" in one place and "8 pages"
+  in another. Both quotes are shown and the client is asked which is correct. Code rules cover page,
+  screen and revision counts, deadlines, budgets and "only iOS/Android/web". They stay quiet when
+  unsure, so some contradictions are missed.
 - Reads the client's reply. Paste answer codes ("1b, 2a") or their own words ("ya 5 pages fine,
   15k, no rush"), and the matching points, brief and remaining questions update, with a list of what
   changed. Codes are read by rules. Words are read by the AI, and code checks that each quote is in
@@ -127,7 +131,7 @@ The backups come from two other model families. Details:
 
 ## Tests
 
-- 330 unit tests cover the quote checker, masking, labelling rules, file reading, the usage limits,
+- 368 unit tests cover the quote checker, masking, labelling rules, file reading, the usage limits,
   the bot check and the server route. GitHub runs them, lint and the build on every push.
 - Browser tests run the whole flow on the live site at desktop and phone width, with an
   [axe](https://github.com/dequelabs/axe-core) scan on each screen: no WCAG A or AA violations. It

@@ -108,8 +108,9 @@ describe("POST /api/analyze", () => {
     const result = await response.json();
     expect(response.status).toBe(200);
     expect(result.meta.aiUsed).toBe(false);
-    // The checklist and questions still work without the AI; nothing is claimed as known.
-    expect(new Set(result.items.map((i: { label: string }) => i.label))).toEqual(new Set(["missing"]));
+    // The checklist and questions still work without the AI; nothing is claimed as settled. A
+    // budget or deadline that is plainly there is Unclear rather than Missing.
+    expect(result.items.filter((i: { label: string }) => i.label === "confirmed")).toEqual([]);
     expect(result.questions.length).toBeGreaterThan(5);
     expect(result.brief).toEqual({});
     expect(result.vague[0].term).toBe("modern");

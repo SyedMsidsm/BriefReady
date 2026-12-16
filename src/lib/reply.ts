@@ -2,6 +2,7 @@
 // the AI down.
 import { withItems } from "./edit";
 import { questionsText } from "./export";
+import { againstRequest, withConflicts } from "./conflicts";
 import { decisionName } from "./names";
 import { isOpenChoice } from "./questions";
 import type { Asked, Item, Label, Question, Report, VagueHit } from "./schema";
@@ -239,6 +240,13 @@ export function applyReply(report: Report, text: string, vague: VagueHit[], answ
   }
 
   if (!codes.length && !answers.length) changes.push("No answers found in the reply. Codes look like 1b, 2a.");
+
+  // What the reply says against what the request had settled.
+  const clashes = againstRequest(items, text).map(({ decision, quotes: [mine, theirs] }) => {
+    changes.push(`${decisionName(decision, report.projectType)}: you now have two answers, “${mine.text}” and “${theirs.text}”.`);
+    return { decision, quotes: [mine, { ...theirs, start: base.length + theirs.start, end: base.length + theirs.end }] };
+  });
+  if (clashes.length) items = withConflicts(items, clashes);
 
   if (items === report.items) {
     if (repeated) changes.unshift("Nothing new: these answers are already in.");

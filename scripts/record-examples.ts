@@ -21,7 +21,7 @@ async function main() {
     if (!ai || ai === "busy") throw new Error(`No answer for "${example.name}"`);
     results.push({ name: example.name, model: ai.model, output: ai.output });
 
-    const report = assemble(ai.output.projectType, verifyItems(text, ai.output.items), detectVague(text));
+    const report = assemble(ai.output.projectType, verifyItems(text, ai.output.items), detectVague(text), text);
     const { items } = report;
     console.log(`\n${example.name} (${ai.model}, ${ai.output.projectType})`);
     for (const item of items) console.log(`  ${item.label.padEnd(9)} ${item.decision.padEnd(18)} ${item.quote?.text ?? ""}`);

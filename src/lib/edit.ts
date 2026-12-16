@@ -57,7 +57,7 @@ export function changeType(report: Report, projectType: ProjectType, vague: Vagu
 /** Only a point that quotes the client can be Confirmed or Unclear. */
 export function relabel(report: Report, id: string, label: "confirmed" | "unclear", vague: VagueHit[]): Report {
   const items = report.items.map((item) =>
-    item.id === id && item.quote ? { ...item, label, reason: `You marked this ${label}` } : item,
+    item.id === id && item.quote && !item.conflict ? { ...item, label, reason: `You marked this ${label}` } : item,
   );
   return withItems(report, items, vague);
 }

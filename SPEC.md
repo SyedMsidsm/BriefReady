@@ -255,6 +255,8 @@ Answer codes are read in the browser by rules, against the list as last copied: 
 
 Other wording goes to `POST /api/analyze` as `{reply, questions}` (2 to 6,000 characters), behind the same origin, bot and usage checks. Only the open questions are sent, without the request. The AI returns question number, label and quote. Code finds each quote in the reply, drops what it can't find, leaves a question open when the client puts it off, and applies the labelling rules. The answer shown is the client's own words. Our own message is removed from the reply first. A reply already read changes nothing. With the AI down, codes still apply and the text stays in the box. Sample replies have saved answers.
 
+Contradictions are found by code (`src/lib/conflicts.ts`), with or without the AI: different counts of pages, screens or revision rounds; two deadlines, including "urgent" against "no rush"; two budgets, or a range next to a request for a fixed-price quote; "only X" against another platform. A mention for one part, a later phase, a limit or another thing is ignored. The point turns Unclear, shows both quotes and asks which is correct. A reply is compared with what the request had settled. A budget or deadline that the rules find is never shown as Missing.
+
 ---
 
 ## 9. AI providers and model choice: measured, not assumed

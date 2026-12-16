@@ -12,11 +12,14 @@ export interface Segment {
 
 export function segments(text: string, items: Item[], vague: VagueHit[], source = "request"): Segment[] {
   // Each text shows only its own quotes. In the request, an answered point keeps the underline it had.
-  const here = items.map((item) =>
-    source === "request" && item.quote?.source === "reply"
-      ? { ...item, label: item.was?.label ?? item.label, quote: item.was?.quote }
-      : item,
-  );
+  const here = items.flatMap((item) => {
+    const main =
+      source === "request" && item.quote?.source === "reply"
+        ? { ...item, label: item.was?.label ?? item.label, quote: item.was?.quote }
+        : item;
+    // A contradiction underlines both of its quotes.
+    return item.conflict ? [main, { ...item, quote: item.conflict }] : [main];
+  });
   const quoted = here
     .filter((item) => item.quote?.source === source)
     .sort((a, b) => a.quote!.end - a.quote!.start - (b.quote!.end - b.quote!.start));

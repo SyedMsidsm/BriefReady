@@ -69,7 +69,7 @@ async function score(model: string) {
       if (retries === 0) firstTry++;
       quotes += items.length;
       invented += items.filter((item) => item.rejectedQuote !== undefined).length;
-      const shown = assemble(output.projectType, items, detectVague(text)).items;
+      const shown = assemble(output.projectType, items, detectVague(text), text).items;
       for (const decision of CORE) {
         const got = labelFor(shown, decision);
         if (got === expected[decision]) {

@@ -93,6 +93,7 @@ export function Review({
             vague={sent.vague}
             tab={tab}
             setTab={setTab}
+            onShow={showItem}
             onEdit={onEdit}
             onRetry={onRetry}
             onExamples={onExamples}
@@ -215,6 +216,7 @@ function Results({
   vague,
   tab,
   setTab,
+  onShow,
   onEdit,
   onRetry,
   onExamples,
@@ -224,6 +226,7 @@ function Results({
   vague: VagueHit[];
   tab: Tab;
   setTab: (tab: Tab) => void;
+  onShow: (id: string) => void;
   onEdit: Edit;
   onRetry: () => void;
   onExamples: () => void;
@@ -238,6 +241,7 @@ function Results({
   const shown = allQuestions ? questions : questions.slice(0, TOP_QUESTIONS);
   const toCopy = shown.filter((q) => q.text.trim()).length;
   const rejected = items.filter((item) => item.rejectedQuote !== undefined);
+  const conflicts = items.filter((item) => item.conflict);
 
   function notify(message: string, undo?: () => void) {
     setToast({ message, undo });
@@ -335,6 +339,15 @@ function Results({
           LABELS.map((label) => (
             <Badge key={label} label={label} count={items.filter((i) => i.label === label).length} />
           ))}
+        {conflicts.length > 0 && (
+          <button
+            type="button"
+            onClick={() => onShow(conflicts[0].id)}
+            className="cursor-pointer rounded-badge bg-missing-bg px-2 py-px text-sm font-semibold text-missing underline"
+          >
+            {conflicts.length === 1 ? "1 contradiction" : `${conflicts.length} contradictions`}
+          </button>
+        )}
       </div>
 
       {meta.quotesChecked > 0 &&
@@ -417,10 +430,24 @@ function Results({
                     )}
                   </blockquote>
                 )}
+                {item.conflict && (
+                  <blockquote className="mt-1 font-serif">
+                    <span className="font-sans text-sm text-muted">but also </span>
+                    <button
+                      type="button"
+                      onClick={() => showQuote(item.id)}
+                      title="Show in the request"
+                      className="cursor-pointer border-b border-ink text-left"
+                    >
+                      “{item.conflict.text}”
+                    </button>
+                    {item.conflict.source === "reply" && <span className="font-sans text-sm text-muted"> in the reply</span>}
+                  </blockquote>
+                )}
                 <p className="mt-1 text-sm text-muted">{item.reason}</p>
                 {item.rejectedQuote === undefined && (
                   <p className="mt-1 flex gap-4 text-sm text-muted">
-                    {item.quote && (
+                    {item.quote && !item.conflict && (
                       <button
                         type="button"
                         onClick={() => setLabel(item.id, item.label === "confirmed" ? "unclear" : "confirmed")}
