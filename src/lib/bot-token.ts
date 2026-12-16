@@ -2,6 +2,8 @@
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 const WAIT_MS = 15_000;
+export const BOX_WAITING =
+  "Tick the box at the bottom right to show you're a person. If you don't, we carry on in 15 seconds, with a lower daily limit.";
 
 interface Turnstile {
   render(holder: HTMLElement, options: Record<string, unknown>): string;

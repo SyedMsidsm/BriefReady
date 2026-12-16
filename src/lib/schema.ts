@@ -14,6 +14,25 @@ const decisionKey = z.enum([
 ]);
 export type DecisionKey = z.infer<typeof decisionKey>;
 
+/** What the model must return for a client's reply. Untrusted until this parses it. */
+export const replyOutput = z.object({
+  answers: z.array(
+    z.object({ question: z.number().int(), label: z.enum(["confirmed", "unclear"]), quote: z.string().max(300) }),
+  ),
+});
+export type ReplyOutput = z.infer<typeof replyOutput>;
+
+/** A question as it is sent for reading a reply. */
+export const askedQuestion = z.object({
+  number: z.number().int().min(1).max(99),
+  decision: z.enum([
+    "pages_screens", "features", "content_owner", "deadline", "budget", "revisions",
+    "definition_of_done", "platforms", "hosting_setup", "brand_assets", "approver", "other",
+  ]),
+  text: z.string().min(1).max(600),
+});
+export type Asked = z.infer<typeof askedQuestion>;
+
 /** What the model must return. It is untrusted until this parses it. */
 export const modelOutput = z.object({
   projectType,
@@ -114,5 +133,6 @@ export type Report = Pick<Analysis, "projectType" | "items" | "brief" | "deliver
   assumptions?: string[]; // the user's own guesses, kept apart from the brief
   sentList?: Question[]; // the questions as last copied, which answer codes refer to
   reply?: string; // what the client wrote back, contact details masked
+  repliesRead?: string[]; // replies already handled in full, so reading one again changes nothing
   meta: Pick<Analysis["meta"], "aiUsed" | "quotesChecked" | "notice">;
 };

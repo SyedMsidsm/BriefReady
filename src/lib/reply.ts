@@ -4,8 +4,11 @@ import { withItems } from "./edit";
 import { questionsText } from "./export";
 import { decisionName } from "./names";
 import { isOpenChoice } from "./questions";
-import type { Item, Label, Question, Report, VagueHit } from "./schema";
+import type { Asked, Item, Label, Question, Report, VagueHit } from "./schema";
 import { detectVague } from "./vague/detect";
+import type { Answer } from "./verify/reply";
+
+export type { Answer };
 
 /** The list as the client received it, so codes still match after it is reordered or edited. */
 export const asSent = (questions: Question[], choices: boolean): Question[] =>
@@ -45,20 +48,31 @@ function lineCodes(line: string): Code[] | null {
   return codes.length && SIGN_OFF.test(rest) ? codes : null;
 }
 
-/** Clients often send our own message back. Its lines are not answers. */
-function ours(line: string, sent: Question[]) {
-  const bare = line.replace(/^[>\s]+/, "").trim();
-  if (bare.startsWith("Reply with the letters")) return true;
-  const message = questionsText(sent).split("\n");
-  return message.some((l) => l.trim() === bare.replace(/^- /, "") && l.trim() !== "");
+/**
+ * Clients often send our own message back. Our lines go, and our question text inside a line,
+ * before anything is read: "1 round" from our list must not count as their answer.
+ */
+export function cleanReply(reply: string, sent: Question[]) {
+  const message = new Set(questionsText(sent).split("\n").map((line) => line.trim()));
+  return reply
+    .split("\n")
+    .map((line) => {
+      const bare = line.replace(/^[>\s]+/, "").trim();
+      if (bare.startsWith("Reply with the letters") || message.has(bare.replace(/^- /, ""))) return "";
+      const asked = sent.find((q) => bare.includes(q.text.trim()));
+      return asked ? bare.replace(asked.text.trim(), "").replace(/^\s*\d+[.)]\s*/, "").trim() : line;
+    })
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 /** The codes in a reply, and whether it also holds text that wasn't read. */
 export function readCodes(reply: string, sent: Question[]) {
   const codes: Code[] = [];
   let other = false;
-  for (const line of reply.split("\n")) {
-    if (!line.trim() || ours(line, sent)) continue;
+  for (const line of cleanReply(reply, sent).split("\n")) {
+    if (!line.trim()) continue;
     const found = lineCodes(line.replace(/^[>\s]+/, ""));
     if (found) codes.push(...found);
     else other = true;
@@ -66,20 +80,100 @@ export function readCodes(reply: string, sent: Question[]) {
   return { codes, other };
 }
 
+/**
+ * The questions the AI is asked about: the list that was sent, plus any other open one, minus
+ * those already settled or answered by a code. Codes keep their numbers.
+ */
+export function openQuestions(report: Report, reply: string) {
+  const sent = report.sentList ?? asSent(report.questions, true);
+  const coded = new Set(readCodes(reply, sent).codes.map((c) => c.number));
+  const unsent = report.questions.filter((q) => q.text.trim() && !sent.some((s) => s.id === q.id));
+  return [...sent, ...unsent].flatMap((question, at): (Asked & { id: string })[] => {
+    const id = question.id.replace(/^q-/, "");
+    const item = report.items.find((i) => i.id === id || i.id === `reply-${id}`);
+    const settled = item ? item.label === "confirmed" : !question.id.startsWith("q-vague-");
+    if (settled || coded.has(at + 1)) return [];
+    return [{ id: question.id, number: at + 1, decision: question.decision, text: question.text.trim().slice(0, 600) }];
+  });
+}
+
+interface Pick {
+  answer: string;
+  label: "confirmed" | "unclear";
+  reason: string;
+  written: string; // how the reply put it, for messages
+  start: number;
+  end: number;
+}
+
 const WORDS: Record<Label, string> = { confirmed: "Confirmed", unclear: "Unclear", missing: "Missing" };
 // Here the choice alone loses what was asked about, so the client's earlier words stay with it.
 const KEEP_QUOTE = ["features", "definition_of_done", "other"];
 
-/** `report` comes back unchanged (the same object) when the reply adds nothing. */
-export function applyReply(report: Report, text: string, vague: VagueHit[]) {
+/**
+ * `answers` are the AI's checked answers from the free text. `report` comes back unchanged (the
+ * same object) when the reply adds nothing.
+ */
+export function applyReply(report: Report, text: string, vague: VagueHit[], answers: (Answer & { id?: string })[] = []) {
   const sent = report.sentList ?? asSent(report.questions, true);
-  const { codes, other } = readCodes(text, sent);
+  const { codes } = readCodes(text, sent);
   const changes: string[] = [];
   const base = report.reply ? `${report.reply}\n\n` : "";
   let items = report.items;
+  const list = [...sent, ...report.questions.filter((q) => q.text.trim() && !sent.some((s) => s.id === q.id))];
   const answered = new Set<string>();
   let repeated = 0;
   let cursor = 0;
+
+  /** Puts one answer on its point. */
+  function put(number: number, question: Question, pick: Pick) {
+    const { answer, label, reason, written, start, end } = pick;
+    // A vague phrase that stays vague adds nothing to a point we don't have.
+    if (label === "unclear" && question.id.startsWith("q-vague-")) {
+      changes.push(`${written}: still unclear (${answer}).`);
+      return;
+    }
+    const id = question.id.replace(/^q-/, "");
+    const current = items.find((i) => i.id === id);
+    const loose = question.id.startsWith("q-vague-");
+    if (!current && !loose) {
+      // Already answered, or removed by the user since the list was sent.
+      const earlier = items.find((i) => i.id === `reply-${id}`);
+      if (!earlier) changes.push(`${written}: that point is no longer in the list.`);
+      return;
+    }
+
+    const was = current?.was ?? (current && { label: current.label, quote: current.quote });
+    const word = /“([^”]+)”/.exec(question.text)?.[1];
+    const asked = was?.quote?.text ?? word;
+    const summary = asked && KEEP_QUOTE.includes(question.decision) ? `${asked}: ${answer}` : answer;
+    const done = current ?? items.find((i) => i.id === `reply-${id}`);
+    if (done?.origin === "reply" && done.summary === summary) {
+      repeated++;
+      return;
+    }
+    const next: Item = {
+      id: current ? id : `reply-${id}`,
+      decision: question.decision,
+      label,
+      summary,
+      reason,
+      origin: "reply",
+      quote: {
+        text: text.slice(start, end),
+        start: base.length + start,
+        end: base.length + end,
+        match: "exact",
+        source: "reply",
+      },
+      was,
+    };
+    items = current ? items.map((i) => (i === current ? next : i)) : [...items, next];
+    if (next.label === "confirmed") answered.add(question.id);
+    const name = loose ? `“${word ?? "vague wording"}”` : decisionName(question.decision, report.projectType);
+    const from = current ? WORDS[current.label] : "Unclear";
+    changes.push(`${name}: ${from} → ${WORDS[next.label]} (${answer})`);
+  }
 
   for (const number of [...new Set(codes.map((c) => c.number))]) {
     const mine = codes.filter((c) => c.number === number);
@@ -115,62 +209,40 @@ export function applyReply(report: Report, text: string, vague: VagueHit[]) {
       continue;
     }
     const answer = !isOther && typed ? `${choice} (${typed})` : choice;
-
-    const id = question.id.replace(/^q-/, "");
-    const current = items.find((i) => i.id === id);
-    const loose = question.id.startsWith("q-vague-");
-    if (!current && !loose) {
-      // Already answered, or removed by the user since the list was sent.
-      const earlier = items.find((i) => i.id === `reply-${id}`);
-      if (!earlier) changes.push(`${written}: that point is no longer in the list.`);
-      continue;
-    }
-
-    const was = current?.was ?? (current && { label: current.label, quote: current.quote });
-    const word = /“([^”]+)”/.exec(question.text)?.[1];
-    const asked = was?.quote?.text ?? word;
-    const summary = asked && KEEP_QUOTE.includes(question.decision) ? `${asked}: ${answer}` : answer;
-    const done = current ?? items.find((i) => i.id === `reply-${id}`);
-    if (done?.origin === "reply" && done.summary === summary) {
-      repeated++;
-      continue;
-    }
     // Where the code sits in the reply, so it can be shown and underlined there.
     const found = text.slice(cursor).search(new RegExp(`${number}\\s?[-.)]?\\s?${letter}`, "i"));
     const start = cursor + Math.max(0, found);
     const length = new RegExp(`^${number}\\s?[-.)]?\\s?${letter}`, "i").exec(text.slice(start))?.[0].length ?? 0;
     cursor = start + length;
-
     const hedged = detectVague(typed ?? "").some((v) => v.category === "Hedges" || v.category === "Quantity");
-    const next: Item = {
-      id: current ? id : `reply-${id}`,
-      decision: question.decision,
+    put(number, question, {
+      answer,
       label: hedged ? "unclear" : "confirmed",
-      summary,
       reason: `The client picked “${answer}”`,
-      origin: "reply",
-      quote: {
-        text: text.slice(start, cursor),
-        start: base.length + start,
-        end: base.length + cursor,
-        match: "exact",
-        source: "reply",
-      },
-      was,
-    };
-    items = current ? items.map((i) => (i === current ? next : i)) : [...items, next];
-    if (next.label === "confirmed") answered.add(question.id);
-    const name = loose ? `“${word ?? "vague wording"}”` : decisionName(question.decision, report.projectType);
-    const from = current ? WORDS[current.label] : "Unclear";
-    changes.push(`${name}: ${from} → ${WORDS[next.label]} (${answer})`);
+      written,
+      start,
+      end: cursor,
+    });
   }
 
-  if (!codes.length) changes.push("No answer codes found. Codes look like 1b, 2a.");
-  if (other) changes.push("Other text in the reply was not read as answers.");
+  for (const { id, number, label, quote } of answers) {
+    const question = id ? list.find((q) => q.id === id) : list[number - 1];
+    if (!question) continue;
+    put(number, question, {
+      answer: quote.text,
+      label,
+      reason: `The client wrote “${quote.text}”`,
+      written: `Question ${number}`,
+      start: quote.start,
+      end: quote.end,
+    });
+  }
+
+  if (!codes.length && !answers.length) changes.push("No answers found in the reply. Codes look like 1b, 2a.");
 
   if (items === report.items) {
     if (repeated) changes.unshift("Nothing new: these answers are already in.");
-    return { report, changes };
+    return { report, changes, changed: false };
   }
   const updated = withItems(report, items, vague);
   return {
@@ -181,5 +253,6 @@ export function applyReply(report: Report, text: string, vague: VagueHit[]) {
       reply: base + text,
     },
     changes,
+    changed: true,
   };
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { assemble } from "../lib/assemble";
-import { botToken } from "../lib/bot-token";
+import { botToken, BOX_WAITING } from "../lib/bot-token";
 import { saveDraft, type Draft } from "../lib/drafts";
 import { EXAMPLES } from "../lib/examples";
 import { isLikelyEnglish } from "../lib/language";
@@ -13,7 +13,7 @@ import { MAX_FILE_CHARS } from "../lib/upload";
 import { detectVague } from "../lib/vague/detect";
 import { PasteBox, type LoadedFile } from "./paste-box";
 import { Recent } from "./recent";
-import { Badge, BOX_WAITING, Review } from "./review";
+import { Badge, Review } from "./review";
 import { primary, secondary } from "./styles";
 
 const MIN = 20;

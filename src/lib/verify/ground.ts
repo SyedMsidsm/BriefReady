@@ -38,7 +38,7 @@ const PAGE_RANGE = new RegExp(`\\b${NUMBER}\\s*(?:-|–|—|to\\b|or\\b)\\s*${NU
 
 // "Upgrade to an e-commerce site" names the product, not its pages. A list of files to deliver
 // ("a logo and a flyer") has no product word, so it isn't touched.
-const PRODUCT = /\b(?:web ?site|site|app|application|store|shop|platform|e-?commerce)\b/i;
+const PRODUCT = /\b(?:web ?site|site|app|application|online (?:store|shop)|platform|e-?commerce)\b/i;
 const PAGE_WORD = /\b(?:pages?|screens?)\b/i;
 const PAGE_NAMES =
   /\b(?:home|about|contact|menu|gallery|blog|shop|services|pricing|faq|log ?in|sign ?up|dashboard|profile|settings|check ?out|cart|portfolio)\b/gi;
@@ -56,6 +56,9 @@ const AMOUNT = /\d|[$€£₹]|\b(?:hundred|thousand|lakhs?|grand|dollars?|rupee
 // "Make it modern" is vague. "A simple page that lists our terms, linked from the footer" is not:
 // in a sentence this long, a describing word doesn't hide what is being asked for.
 const DETAILED_WORDS = 12;
+
+// "No rush" and "whenever" are not dates.
+const NO_DATE = /\b(?:no (?:big |real )?(?:rush|hurry)|whenever|flexible|any ?time)\b/i;
 
 /** Does this vague word leave the point open? */
 function leavesItOpen({ category }: VagueHit, decision: Item["decision"], quote: string) {
@@ -96,6 +99,10 @@ export function ground(item: Item, vague: VagueHit[], request: string): Item {
 
   if (item.label === "confirmed" && item.decision === "budget" && !AMOUNT.test(quote.text)) {
     return { ...item, label: "unclear", reason: "No amount is given" };
+  }
+
+  if (item.label === "confirmed" && item.decision === "deadline" && NO_DATE.test(quote.text) && !facts(quote.text).length) {
+    return { ...item, label: "unclear", reason: "No date is given" };
   }
 
   // Vague wins: the AI can't call something Confirmed that the rules flag as vague.

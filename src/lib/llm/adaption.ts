@@ -1,7 +1,7 @@
 // Adaption's OpenAI-compatible API. Server only: reads the API key.
 import { z } from "zod";
-import { modelOutput, type ModelOutput } from "../schema";
-import { SYSTEM_PROMPT, userPrompt } from "./prompt";
+import { modelOutput, replyOutput, type Asked, type ModelOutput, type ReplyOutput } from "../schema";
+import { REPLY_PROMPT, replyPrompt, SYSTEM_PROMPT, userPrompt } from "./prompt";
 
 const ENDPOINT = "https://api.prod.adaptionlabs.ai/api/v1/chat/completions";
 
@@ -19,7 +19,7 @@ export const adaptionModels = () => [
 
 type Message = { role: string; content: string };
 
-async function complete(model: string, messages: Message[], deadline: number): Promise<string> {
+async function complete(model: string, messages: Message[], schema: z.ZodType, deadline: number): Promise<string> {
   const key = process.env.ADAPTION_API_KEY;
   if (!key) throw new Error("ADAPTION_API_KEY is not set");
   const timeLeft = deadline - Date.now();
@@ -37,7 +37,7 @@ async function complete(model: string, messages: Message[], deadline: number): P
       reasoning_effort: "none", // thinking would eat the output limit and the time limit
       response_format: {
         type: "json_schema",
-        json_schema: { name: "analysis", schema: z.toJSONSchema(modelOutput) },
+        json_schema: { name: "analysis", schema: z.toJSONSchema(schema) },
       },
     }),
   });
@@ -50,8 +50,9 @@ async function complete(model: string, messages: Message[], deadline: number): P
 }
 
 /** One over-long field must not cost the whole answer. A quote cut at a word is still the client's words. */
-function shorten(data: { items?: unknown }) {
-  for (const item of Array.isArray(data?.items) ? data.items : []) {
+function shorten(data: { items?: unknown; answers?: unknown }) {
+  const list = data?.items ?? data?.answers;
+  for (const item of Array.isArray(list) ? list : []) {
     if (typeof item?.summary === "string") item.summary = item.summary.slice(0, 140);
     if (typeof item?.quote === "string" && item.quote.length > 300)
       item.quote = item.quote.slice(0, 301).replace(/\s+\S*$/, "").slice(0, 300);
@@ -59,49 +60,53 @@ function shorten(data: { items?: unknown }) {
   return data;
 }
 
-function parse(answer: string) {
+function parse<T>(schema: z.ZodType<T>, answer: string) {
   // Some models wrap the JSON in a code fence or add a sentence around it.
   const json = answer.slice(answer.indexOf("{"), answer.lastIndexOf("}") + 1);
   try {
-    return modelOutput.safeParse(shorten(JSON.parse(json)));
+    return schema.safeParse(shorten(JSON.parse(json)));
   } catch {
-    return modelOutput.safeParse(undefined);
+    return schema.safeParse(undefined);
   }
 }
 
 /** One retry if the answer doesn't match the schema, telling the model what was wrong. */
-export async function extract(
-  maskedText: string,
-  model: string,
-  deadline = Date.now() + TOTAL_LIMIT_MS,
-): Promise<{ output: ModelOutput; retries: number }> {
+async function ask<T>(model: string, system: string, user: string, schema: z.ZodType<T>, deadline: number) {
   const messages = [
-    { role: "system", content: SYSTEM_PROMPT },
-    { role: "user", content: userPrompt(maskedText) },
+    { role: "system", content: system },
+    { role: "user", content: user },
   ];
-  const first = parse(await complete(model, messages, deadline));
+  const first = parse(schema, await complete(model, messages, schema, deadline));
   if (first.success) return { output: first.data, retries: 0 };
   // Field names and error codes only: never the client's text.
   const problems = first.error.issues.slice(0, 3).map((i) => `${i.path.join(".") || "answer"} ${i.code}`);
   console.error(`analyze: invalid AI output, retrying (${problems.join(", ")})`);
 
   const correction = `Your last answer was invalid:\n${z.prettifyError(first.error)}\nReply with valid JSON only.`;
-  const second = parse(await complete(model, [...messages, { role: "user", content: correction }], deadline));
+  const retried = [...messages, { role: "user", content: correction }];
+  const second = parse(schema, await complete(model, retried, schema, deadline));
   if (second.success) return { output: second.data, retries: 1 };
 
   throw new Error("Adaption gave invalid output twice");
 }
 
+export const extract = (
+  maskedText: string,
+  model: string,
+  deadline = Date.now() + TOTAL_LIMIT_MS,
+): Promise<{ output: ModelOutput; retries: number }> =>
+  ask(model, SYSTEM_PROMPT, userPrompt(maskedText), modelOutput, deadline);
+
 /**
  * Tries each model in turn within one time budget. If none answers: "busy" when the provider
  * limited us (waiting helps), otherwise null.
  */
-export async function extractWithFallback(maskedText: string) {
+async function withFallback<T>(run: (model: string, deadline: number) => Promise<T>) {
   const deadline = Date.now() + TOTAL_LIMIT_MS;
   let busy = false;
   for (const model of adaptionModels()) {
     try {
-      return { ...(await extract(maskedText, model, deadline)), model };
+      return { ...(await run(model, deadline)), model };
     } catch (error) {
       // Never log the request text.
       console.error(`analyze: ${model} failed: ${(error as Error).message}`);
@@ -110,3 +115,11 @@ export async function extractWithFallback(maskedText: string) {
   }
   return busy ? ("busy" as const) : null;
 }
+
+export const extractWithFallback = (maskedText: string) =>
+  withFallback((model, deadline) => extract(maskedText, model, deadline));
+
+export const answersWithFallback = (maskedReply: string, questions: Asked[]) =>
+  withFallback<{ output: ReplyOutput; retries: number }>((model, deadline) =>
+    ask(model, REPLY_PROMPT, replyPrompt(maskedReply, questions), replyOutput, deadline),
+  );

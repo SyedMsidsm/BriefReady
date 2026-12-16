@@ -116,7 +116,7 @@ describe("applying a reply", () => {
     [`${revisions}a ${revisions}b`, "two different answers"],
     [`${revisions}d`, "Not decided yet"],
     [`${revisions}e`, "write the answer after the letter"],
-    ["3d render", "No answer codes"],
+    ["3d render", "No answers found"],
   ])("%s leaves the point open", (text, why) => {
     const { report: after, changes } = reply(text);
     expect(item(after, "revisions").label).toBe("missing");

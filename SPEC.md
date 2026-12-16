@@ -253,6 +253,8 @@ Every question has 2 to 4 answer choices from fixed lists (by decision, with the
 
 Answer codes are read in the browser by rules, against the list as last copied: "1b, 2a", "1B,2A", "1b2a", "1-b", or with text ("2d: three rounds"). A line that isn't all codes is ordinary text. Two different answers, an open choice or "Other" without text leave the point open. An answered point keeps its place and remembers its old label.
 
+Other wording goes to `POST /api/analyze` as `{reply, questions}` (2 to 6,000 characters), behind the same origin, bot and usage checks. Only the open questions are sent, without the request. The AI returns question number, label and quote. Code finds each quote in the reply, drops what it can't find, leaves a question open when the client puts it off, and applies the labelling rules. The answer shown is the client's own words. Our own message is removed from the reply first. A reply already read changes nothing. With the AI down, codes still apply and the text stays in the box. Sample replies have saved answers.
+
 ---
 
 ## 9. AI providers and model choice: measured, not assumed

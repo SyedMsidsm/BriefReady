@@ -64,6 +64,7 @@ describe("pages are Confirmed only when they are named or counted", () => {
     "a website with a shop, gallery and blog",
     "Login, dashboard and settings screens",
     "A logo, a business card and a flyer",
+    "Print files for the cups and the shop sign",
   ])("%s stays Confirmed", (quote) => expect(label("pages_screens", quote)).toBe("confirmed"));
 });
 

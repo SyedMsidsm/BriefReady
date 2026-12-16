@@ -3,9 +3,9 @@
 // The result screen: the client's request on the left, what we make of it on the right.
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { BOX_WAITING } from "../lib/bot-token";
 import { changeType, relabel, removeItem } from "../lib/edit";
-import { mask } from "../lib/mask";
-import { applyReply, asSent } from "../lib/reply";
+import { asSent } from "../lib/reply";
 import { bothText, briefText, questionsText } from "../lib/export";
 import { segments } from "../lib/highlight";
 import { decisionName, LABELS, PROJECT_NAMES } from "../lib/names";
@@ -51,9 +51,6 @@ function show(elements: Element[]) {
 
 const showQuote = (id: string) => show([...document.querySelectorAll(`[data-items~="${id}"]`)]);
 
-export const BOX_WAITING =
-  "Tick the box at the bottom right to show you're a person. If you don't, we carry on in 15 seconds, with a lower daily limit.";
-
 export function Review({
   sent,
   report,
@@ -92,6 +89,7 @@ export function Review({
         {report ? (
           <Results
             report={report}
+            sent={sent}
             vague={sent.vague}
             tab={tab}
             setTab={setTab}
@@ -213,6 +211,7 @@ function Source({
 
 function Results({
   report,
+  sent,
   vague,
   tab,
   setTab,
@@ -221,6 +220,7 @@ function Results({
   onExamples,
 }: {
   report: Report;
+  sent: Sent;
   vague: VagueHit[];
   tab: Tab;
   setTab: (tab: Tab) => void;
@@ -257,17 +257,14 @@ function Results({
     }
   }
 
-  function readReply(text: string) {
-    const before = report;
-    const result = applyReply(report, mask(text).text, vague);
-    if (result.report !== before) {
-      onEdit(() => result.report);
-      notify("Reply read", () => {
-        onEdit(() => before);
-        setToast(null);
-      });
-    }
-    return result.changes;
+  function applyReplied(next: Report, before: Report) {
+    onEdit(() => next);
+    // Nothing to undo when the reply only got noted as read.
+    if (next.items === before.items) return;
+    notify("Reply read", () => {
+      onEdit(() => before);
+      setToast(null);
+    });
   }
 
   function deleteQuestion(index: number) {
@@ -359,7 +356,7 @@ function Results({
           </details>
         ))}
 
-      {replying && <ReplyBox onRead={readReply} />}
+      {replying && <ReplyBox sent={sent} report={report} onApply={applyReplied} />}
 
       <div role="tablist" aria-label="Result views" className="mt-5 mb-4 flex gap-6 border-b border-line">
         {TABS.map(([id, name], index) => (

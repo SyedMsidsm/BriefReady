@@ -20,8 +20,10 @@ Built by Syed Musid Syed Mohsin (team Quanta) for CodeEncoders, Round 2.
 - Lists the questions for the client, with the decisions most often left out first. Each has 2 to 4
   answer choices you can edit. The copied message letters them, adds "Other" and asks the client to
   reply in one line, such as "1b, 2a, 3c".
-- Reads the client's answer codes. Paste "1b, 2a" and the matching points, brief and remaining
-  questions update, with a list of what changed. Free-text replies aren't read yet.
+- Reads the client's reply. Paste answer codes ("1b, 2a") or their own words ("ya 5 pages fine,
+  15k, no rush"), and the matching points, brief and remaining questions update, with a list of what
+  changed. Codes are read by rules. Words are read by the AI, and code checks that each quote is in
+  the reply. "I'll let you know" leaves a question open. With the AI down, codes still work.
 - Lets you correct it. Change the project type, mark a quoted point Confirmed or Unclear, remove a
   point, and write down your own assumptions, which are copied apart from the brief.
 
@@ -125,7 +127,7 @@ The backups come from two other model families. Details:
 
 ## Tests
 
-- 302 unit tests cover the quote checker, masking, labelling rules, file reading, the usage limits,
+- 330 unit tests cover the quote checker, masking, labelling rules, file reading, the usage limits,
   the bot check and the server route. GitHub runs them, lint and the build on every push.
 - Browser tests run the whole flow on the live site at desktop and phone width, with an
   [axe](https://github.com/dequelabs/axe-core) scan on each screen: no WCAG A or AA violations. It

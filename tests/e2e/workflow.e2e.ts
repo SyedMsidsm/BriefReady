@@ -105,3 +105,35 @@ test("an uploaded text file is read into the box", async ({ page }) => {
   await expect(page.getByText("read in your browser, not uploaded")).toBeVisible();
   await expectAccessible(page);
 });
+
+test("a sample reply in ordinary words fills the brief", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Bakery website" }).click();
+  await page.getByRole("button", { name: "Got the client's reply? Paste it here" }).click();
+  await page.getByRole("button", { name: "Try a sample reply" }).click();
+  await page.getByRole("button", { name: "Read reply" }).click();
+
+  await expect(page.getByText(/Revisions: Missing → Confirmed/)).toBeVisible();
+  await expect(page.getByText(/Deadline: Unclear → Confirmed/)).toBeVisible();
+  expect(await noSidewaysScroll(page)).toBe(true);
+  await expectAccessible(page);
+
+  await page.getByRole("button", { name: "Read reply" }).click();
+  await expect(page.getByText("Nothing new: this reply was already read.")).toBeVisible();
+});
+
+test("with the reply reader down, codes still apply and the text stays", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Bakery website" }).click();
+  await page.route("**/api/analyze", (route) => route.abort());
+  // No bot check in this test, so nothing waits for it.
+  await page.route("**/turnstile/**", (route) => route.abort());
+  await page.getByRole("button", { name: "Got the client's reply? Paste it here" }).click();
+  const box = page.getByLabel("The client's reply");
+  await box.fill("1b\nand we need it live by June");
+  await page.getByRole("button", { name: "Read reply" }).click();
+
+  await expect(page.getByText("Only answer codes were read")).toBeVisible({ timeout: 30_000 });
+  await expect(box).toHaveValue("1b\nand we need it live by June");
+  await expect(page.getByRole("button", { name: "Read reply" })).toBeEnabled();
+});
