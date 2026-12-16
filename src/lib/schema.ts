@@ -64,7 +64,7 @@ export interface Item {
   reason: string;
   quote?: Quote;
   origin: "ai" | "checklist" | "reply";
-  was?: { label: Label; quote?: Quote }; // before the client's reply
+  was?: { label: Label; quote?: Quote; conflict?: Quote }; // before the client's reply
   conflict?: Quote; // the other answer, when the client gave two different ones
   rejectedQuote?: string; // the model's quote that failed verification
 }

@@ -18,7 +18,8 @@ export function segments(text: string, items: Item[], vague: VagueHit[], source 
         ? { ...item, label: item.was?.label ?? item.label, quote: item.was?.quote }
         : item;
     // A contradiction underlines both of its quotes.
-    return item.conflict ? [main, { ...item, quote: item.conflict }] : [main];
+    const other = item.conflict ?? item.was?.conflict;
+    return other ? [main, { ...main, quote: other }] : [main];
   });
   const quoted = here
     .filter((item) => item.quote?.source === source)

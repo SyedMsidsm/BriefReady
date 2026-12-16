@@ -144,7 +144,7 @@ export function applyReply(report: Report, text: string, vague: VagueHit[], answ
       return;
     }
 
-    const was = current?.was ?? (current && { label: current.label, quote: current.quote });
+    const was = current?.was ?? (current && { label: current.label, quote: current.quote, conflict: current.conflict });
     const word = /“([^”]+)”/.exec(question.text)?.[1];
     const asked = was?.quote?.text ?? word;
     const summary = asked && KEEP_QUOTE.includes(question.decision) ? `${asked}: ${answer}` : answer;

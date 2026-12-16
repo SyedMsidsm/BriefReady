@@ -96,6 +96,9 @@ describe("contradictions", () => {
     const after = applyReply(report, `${number}b`, vague).report;
     expect(after.items.filter((i) => i.conflict)).toEqual([]);
     expect(after.brief.pages_screens).toBe("8 pages");
+    // Both stay underlined in the request: the answer may be either one.
+    const marked = segments(SEEDED[0][0], after.items, vague).filter((s) => s.items.length);
+    expect(marked.map((s) => s.text)).toEqual(["three - four pages", "8 pages"]);
   });
 
   test("a reply that goes against the request is flagged", () => {
