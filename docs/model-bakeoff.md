@@ -1,4 +1,31 @@
-# Model bake-off (Thu 10 Dec 2026)
+# Model bake-off
+
+## Current choice (Thu 17 Dec 2026)
+
+**Main: `gemma-4-26b-a4b-it`. Backups, in order: `glm-5.2`, then `qwen3.8-27b`.** Adaption no longer
+offers the earlier main model, `deepseek-v4-flash` (404 model_not_found).
+
+One run each on the 15 held-out study posts, 12 s limit per call
+(`npm run eval -- --set=held-out <models>`):
+
+| Model | Answered | Valid first try | Quotes verified | Invented quotes caught | Label agreement | Said Confirmed when Missing | Median time | Slowest |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **gemma-4-26b-a4b-it** | 15/15 | 15/15 | 98% | 2 | 89/105 (85%) | 0 | 1.9 s | 4.1 s |
+| **glm-5.2** | 15/15 | 15/15 | 100% | 0 | 93/105 (89%) | 0 | 5.9 s | 8.4 s |
+| **qwen3.8-27b** | 15/15 | 15/15 | 99% | 1 | 92/105 (88%) | 0 | 5.6 s | 8.0 s |
+| deepseek-v4.1-flash-1017 | 15/15 | 15/15 | 100% | 0 | 92/105 (88%) | 0 | 4.3 s | 9.8 s |
+| qwen4-35b-a3b | 15/15 | 15/15 | 99% | 1 | 90/105 (86%) | 1 | 1.2 s | 1.6 s |
+| glm-5.3-flash | 15/15 | 15/15 | 100% | 0 | 89/105 (85%) | 0 | 4.1 s | 7.4 s |
+| qwen3.5-397b | 11/15 | 11/15 | 97% | 3 | 63/105 (60%) | 0 | 10.0 s | 12.0 s |
+
+- `gemma-4-26b-a4b-it` scored 82% in two more runs, so differences of a few points are noise. It
+  stays first because it is fast and already answered for the live site.
+- The backups come from two other families, and both stayed well inside the 12 s limit.
+- `gemma-4-31b-it` was not run again: it is the same family as the main model.
+- If Adaption itself is down, all three are down, and the app shows the rule-based check. If it
+  limits us (429), the app says the AI is busy.
+
+## First choice (Thu 10 Dec 2026)
 
 **Main model: `deepseek-v4-flash`. Backup: `gemma-4-26b-a4b-it`.** Both run on Adaption.
 

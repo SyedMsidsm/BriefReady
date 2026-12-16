@@ -35,7 +35,7 @@ you see:
 3. It adds every decision on the checklist that nothing covers, as Missing.
 4. It builds the brief from Confirmed points and orders the questions.
 
-If the main model fails, a backup model is tried. If both fail, you still get the vague words and the
+If the main model fails, two backup models are tried in turn. If all three fail, you still get the vague words and the
 checklist, with a banner saying the AI is unavailable.
 
 ```mermaid
@@ -45,7 +45,7 @@ flowchart LR
     H[Review, edit, copy] --> I[(Saved in this browser)]
   end
   subgraph Server
-    C[Origin, bot and usage checks] --> D[AI: main model, then backup]
+    C[Origin, bot and usage checks] --> D[AI: main model, then two backups]
     D --> E[Find every quote in the text]
     E --> F[Rules, checklist, brief, questions]
   end
@@ -58,38 +58,40 @@ Built with Next.js, React, TypeScript, Tailwind CSS and Zod, hosted on Vercel. T
 ## How accurate it is
 
 Tested on 15 real Freelancer.com job posts that were labelled by hand before the tool was built.
-Three runs on the current version:
+Three runs of the main model, `gemma-4-26b-a4b-it`, on 17 Dec:
 
 | Measure | Result |
 |---|---|
-| Labels matching the hand labels | **82%** on average (80% to 84%) |
+| Labels matching the hand labels | **83%** on average (82% to 85%) |
 | Said Confirmed where the hand label said Missing | 0 of 105, in every run |
-| Quotes from the AI that are really in the text | 98% to 100% |
-| Made-up quotes caught and dropped | 3, 2 and 0 |
+| Quotes from the AI that are really in the text | 98% to 99% |
+| Made-up quotes caught and dropped | 2, 1 and 1 |
 | Requests answered | 45 of 45 |
-| Median time | 9 to 10 seconds |
+| Median time for the AI answer | about 2 seconds |
 
-Read 82% as a little optimistic. The labelling rules were designed on 5 other posts, but these 15
-had been scored once before the rules were written. On 15 posts collected after most of the rules
-were finished, an earlier version scored 69% (those were labelled by the AI coding assistant).
-Method: [docs/eval-results.md](docs/eval-results.md).
+Read 83% as a little optimistic. The labelling rules were designed on 5 other posts, but these 15
+had been scored before the rules were written, and the backup models were chosen on them. On 15
+posts collected after most of the rules were finished, an earlier version (with another model)
+scored 69% (those were labelled by the AI coding assistant). Method:
+[docs/eval-results.md](docs/eval-results.md).
 
 ## Model choice
 
-Seven models, all on Adaption, on the 5 posts used for tuning:
+All on Adaption, one run each on the 15 posts above, with the app's 12 second limit:
 
 | Model | Labels matching | Median time |
 |---|---|---|
-| glm-5.3-flash | 80% | 14.7 s |
-| deepseek-v4-flash (main) | 77% | 5.9 s |
-| gemma-4-26b-a4b-it (backup) | 74% | 4.0 s |
-| glm-5.2 | 71% | 8.3 s |
-| qwen3.8-27b | 71% | 5.6 s |
-| gemma-4-31b-it | 66% | 7.8 s |
-| qwen3.5-397b (answered 4 of 5) | 60% | 13.0 s |
+| glm-5.2 (first backup) | 89% | 5.9 s |
+| qwen3.8-27b (second backup) | 88% | 5.6 s |
+| deepseek-v4.1-flash-1017 | 88% | 4.3 s |
+| qwen4-35b-a3b | 86% | 1.2 s |
+| gemma-4-26b-a4b-it (main) | 85% | 1.9 s |
+| glm-5.3-flash | 85% | 4.1 s |
+| qwen3.5-397b (answered 11 of 15) | 60% | 10.0 s |
 
-Five posts can't separate 80% from 77%, and the top scorer makes you wait more than twice as long.
-The backup is from a different model family and is the fastest. Details:
+The main model is the one that was already answering on the live site: its other two runs scored 82%,
+so one run can't separate these scores, and it answers in about a third of the time of the top two.
+The backups come from two other model families. Details:
 [docs/model-bakeoff.md](docs/model-bakeoff.md).
 
 ## Privacy and security
@@ -98,8 +100,9 @@ The backup is from a different model family and is the fastest. Details:
   not detected, and the page says so.
 - The masked text goes to Adaption's API. BriefReady's server doesn't store it or log it.
 - Files are read in your browser and never uploaded.
-- Each person gets 20 AI checks an hour and 40 a day, with 300 a day for everyone together. A
-  Cloudflare Turnstile check keeps scripts out.
+- Each person gets 40 AI checks an hour and 100 a day, with 300 a day for everyone together.
+- A Cloudflare Turnstile check looks for scripts. If it can't pass, you still get 5 AI checks a
+  day, so a strict browser isn't locked out.
 - API keys stay on the server, and the build fails if one reaches the browser code.
 - The server only accepts requests from its own page, and sends a Content Security Policy and
   related headers.
@@ -110,12 +113,14 @@ The backup is from a different model family and is the fastest. Details:
 - Usage limits count IP addresses, so someone with many addresses can get past them. The daily cap
   still applies.
 - If the limit service or the bot check is down, requests are let through so the app keeps working.
+  A request that fails the bot check is the exception: it needs a working limit service.
 - A request can contain instructions aimed at the AI. They can't create a Confirmed point without a
   real quote. They could attach a real quote to the wrong claim, so every quote is shown next to its point.
 
 ## Tests
 
-- 218 unit tests cover the quote checker, masking, labelling rules, file reading and the server route.
+- 233 unit tests cover the quote checker, masking, labelling rules, file reading, the usage limits,
+  the bot check and the server route. GitHub runs them, lint and the build on every push.
 - Browser tests run the whole flow on the live site at desktop and phone width, with an
   [axe](https://github.com/dequelabs/axe-core) scan on each screen: no WCAG A or AA violations. It
   hasn't been tried with a screen reader by a person.

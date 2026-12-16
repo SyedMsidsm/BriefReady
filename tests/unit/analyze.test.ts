@@ -115,6 +115,30 @@ describe("POST /api/analyze", () => {
     expect(result.vague[0].term).toBe("modern");
   });
 
+  test("gemma answers first, then two backups from other families, 12 s each", async () => {
+    const limit = vi.spyOn(AbortSignal, "timeout");
+    const fetch = vi.fn().mockResolvedValue(new Response("", { status: 500 }));
+    vi.stubGlobal("fetch", fetch);
+    vi.stubEnv("ADAPTION_MODEL", "");
+    vi.stubEnv("ADAPTION_FALLBACK_MODEL", "");
+
+    await call();
+    const asked = modelsAsked(fetch);
+    expect(asked[0]).toBe("gemma-4-26b-a4b-it");
+    expect(new Set(asked.map((model) => model.split("-")[0])).size).toBe(3);
+    expect(limit.mock.calls.every(([ms]) => ms <= 12_000)).toBe(true);
+  });
+
+  test.each([
+    [429, true],
+    [500, false],
+  ])("a %i from every model: says busy is %s", async (status, busy) => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => new Response("", { status })));
+    const result = await (await call()).json();
+    expect(result.meta.aiUsed).toBe(false);
+    expect((result.meta.notice ?? "").includes("busy")).toBe(busy);
+  });
+
   test("refuses other websites and bad input without calling the AI", async () => {
     const fetch = aiReplies();
     expect((await call({ text }, "https://evil.test")).status).toBe(403);
@@ -144,19 +168,28 @@ describe("limits and the bot check", () => {
     vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "test-site");
   };
 
-  test("without a token the AI is not called", async () => {
+  test("without a token the AI runs on the small allowance", async () => {
     turnOnBotCheck();
-    const fetch = aiReplies();
+    aiReplies(answer("Budget is $2000"));
     const result = await (await call()).json();
-    expect(result.meta.aiUsed).toBe(false);
-    expect(result.meta.notice).toContain("confirm you're a person");
-    expect(fetch).not.toHaveBeenCalled();
+    expect(limitedUntil).toHaveBeenLastCalledWith("unknown", false);
+    expect(result.meta.aiUsed).toBe(true);
   });
 
   test.each([
-    [false, 1],
-    [true, 2],
-  ])("Cloudflare says %s: %i outside call(s)", async (success, calls) => {
+    ["the limiter is not working", "blocked" as const, "confirm you're a person"],
+    ["the allowance is used up", Date.now() + 5 * 3_600_000, "confirm you're a person"],
+  ])("without a token and %s: no AI call", async (_name, limit, notice) => {
+    turnOnBotCheck();
+    const fetch = aiReplies();
+    vi.mocked(limitedUntil).mockResolvedValueOnce(limit);
+    const result = await (await call()).json();
+    expect(result.meta.aiUsed).toBe(false);
+    expect(result.meta.notice).toContain(notice);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  test.each([false, true])("Cloudflare says %s: the matching limit is used", async (success) => {
     turnOnBotCheck();
     const fetch = vi
       .fn()
@@ -164,8 +197,8 @@ describe("limits and the bot check", () => {
       .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: answer("Budget is $2000") } }] }));
     vi.stubGlobal("fetch", fetch);
     const result = await (await call({ text, token: "t" })).json();
-    expect(fetch).toHaveBeenCalledTimes(calls);
-    expect(result.meta.aiUsed).toBe(success);
+    expect(limitedUntil).toHaveBeenLastCalledWith("unknown", success);
+    expect(result.meta.aiUsed).toBe(true);
   });
 });
 

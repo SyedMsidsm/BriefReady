@@ -13,7 +13,7 @@ import { MAX_FILE_CHARS } from "../lib/upload";
 import { detectVague } from "../lib/vague/detect";
 import { PasteBox, type LoadedFile } from "./paste-box";
 import { Recent } from "./recent";
-import { Badge, Review } from "./review";
+import { Badge, BOX_WAITING, Review } from "./review";
 import { primary, secondary } from "./styles";
 
 const MIN = 20;
@@ -40,6 +40,7 @@ export function Checker() {
   const [report, setReport] = useState<Report | null>(null); // null while the AI is working
   const [draftId, setDraftId] = useState("");
   const [returned, setReturned] = useState(false);
+  const [boxWaiting, setBoxWaiting] = useState(false); // Cloudflare's tick box is on screen
   const latest = useRef(0); // ignores answers to requests the user has moved on from
 
   const max = file ? MAX_FILE_CHARS : MAX_TYPED;
@@ -63,10 +64,14 @@ export function Checker() {
     setDraftId(id);
     setSent({ text, masked, vague });
     setReport(null);
+    setBoxWaiting(false);
     let answer: Analysis | undefined;
     try {
       // The examples are answered from a saved copy, so they need no bot check.
-      const token = EXAMPLES.some((e) => e.text === trimmed) ? undefined : await botToken();
+      const token = EXAMPLES.some((e) => e.text === trimmed)
+        ? undefined
+        : await botToken(() => mine === latest.current && setBoxWaiting(true));
+      if (mine === latest.current) setBoxWaiting(false);
       const response = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -132,7 +137,7 @@ export function Checker() {
       </header>
 
       <p role="status" className="sr-only">
-        {!sent ? "" : report ? "Results ready." : "Rule check done. Asking the AI."}
+        {!sent ? "" : report ? "Results ready." : boxWaiting ? BOX_WAITING : "Rule check done. Asking the AI."}
       </p>
 
       {sent ? (
@@ -140,6 +145,7 @@ export function Checker() {
           key={draftId}
           sent={sent}
           report={report}
+          boxWaiting={boxWaiting}
           onEdit={(change) => setReport((current) => current && change(current))}
           onRetry={() => check(input, MAX_FILE_CHARS, draftId)}
           onExamples={startAgain}

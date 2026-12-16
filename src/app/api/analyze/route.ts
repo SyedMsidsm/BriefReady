@@ -26,20 +26,24 @@ function isSameOrigin(request: Request) {
   return !!origin && URL.canParse(origin) && new URL(origin).host === request.headers.get("host");
 }
 
-/** Asks the AI, unless the bot check or a limit says no. Then `notice` tells the user why. */
+/** Asks the AI, unless a limit says no (a lower one if the bot check fails). Then `notice` tells the user why. */
 async function askAI(text: string, token: string | undefined, request: Request) {
   // Vercel sets this header itself, so a caller can't fake it.
   const ip = request.headers.get("x-real-ip") ?? "unknown";
-  if (!(await isHuman(token, ip))) {
-    return { ai: null, notice: "We couldn't confirm you're a person. Reload the page and try again." };
-  }
-  const retryAt = await limitedUntil(ip);
+  const human = await isHuman(token, ip);
+  const retryAt = await limitedUntil(ip, human);
+  const unchecked = "We couldn't confirm you're a person. Reload the page and try again.";
+  if (retryAt === "blocked") return { ai: null, notice: unchecked };
   if (retryAt) {
     const minutes = Math.max(1, Math.ceil((retryAt - Date.now()) / 60_000));
     const wait = minutes > 60 ? `${Math.ceil(minutes / 60)} hours` : `${minutes} min`;
-    return { ai: null, notice: `The usage limit has been reached. Try again in ${wait}. The examples still work.` };
+    const limit = `The usage limit has been reached. Try again in ${wait}. The examples still work.`;
+    return { ai: null, notice: human ? limit : `We couldn't confirm you're a person, so the limit is lower. ${limit}` };
   }
-  return { ai: await extractWithFallback(text), notice: undefined };
+  const ai = await extractWithFallback(text);
+  if (ai === "busy")
+    return { ai: null, notice: "The AI is busy right now. Try again in a minute. The examples still work." };
+  return { ai, notice: undefined };
 }
 
 export async function POST(request: Request) {

@@ -273,6 +273,8 @@ ANTHROPIC_API_KEY=…  CLAUDE_MODEL=…    # server only, never NEXT_PUBLIC_
 ```
 If the primary provider times out or returns invalid output twice, the **fallback provider** is tried before the rule-based fallback. This gives two independent AI providers, which counts toward reliability in the rubric.
 
+> **As built:** Adaption only, with three models in order (see [docs/model-bakeoff.md](docs/model-bakeoff.md)). The plan below is the Round 2 original.
+
 ### Bake-off (Thursday, first 2 hours): open models vs Claude
 `scripts/eval.ts` runs the 5 hand-labelled fixtures through each candidate:
 
@@ -308,17 +310,17 @@ If the primary provider times out or returns invalid output twice, the **fallbac
 
 | Area | Rule |
 |---|---|
-| Timeouts | 25 s per LLM call; route `maxDuration = 60` |
+| Timeouts | 12 s per LLM call and 40 s for all models together; route `maxDuration = 60`. The browser waits 15 s for the bot check |
 | Retry | One retry on invalid JSON or a Zod failure, with the validation error appended to the prompt |
-| Fallback | After a second failure: rule-based result with the banner "AI unavailable: showing rule-based check only" (F13) |
-| Rate limit | **Upstash Redis** (free tier) via `@upstash/ratelimit`, shared across all serverless instances: 20 AI analyses per IP per hour, plus a **global daily AI-call cap** (`DAILY_REQUEST_CAP`, default 300). Cache hits and rule-based checks don't count. When a limit is hit, the user gets the rule-based result and the cached examples with a clear message, never an error page |
+| Fallback | After a second failure the next model is tried (three in all), then the rule-based result with the banner "AI unavailable: showing rule-based check only" (F13). If the provider answered 429, the banner says the AI is busy |
+| Rate limit | **Upstash Redis** (free tier) via `@upstash/ratelimit`, shared across all serverless instances: 40 AI analyses per IP per hour and 100 per day (5 per day without a passed bot check), plus a **global daily AI-call cap** (`DAILY_REQUEST_CAP`, default 300). Cache hits and rule-based checks don't count. When a limit is hit, the user gets the rule-based result and the cached examples with a clear message, never an error page |
 | Credit protection | Spending limit set in the provider dashboards (Adaption, Anthropic Console) as the last line of defence; output capped at 2,000 tokens; input capped at 6,000 characters typed or 15,000 from a file |
 | Origin | `/api/analyze` accepts only `POST`, JSON, a body ≤ 64 KB, and an `Origin` header matching the deployed site; anything else gets 403 |
 | Input | Length 20–6,000 characters typed, up to 15,000 from a file (the client sends `source: "typed" | "file"`; the server caps both at 15,000); control characters stripped |
 | Secrets | API keys only in Vercel environment variables; `.env*` in `.gitignore`; a build check (`scripts/check-secrets.ts`) fails if a key pattern appears in the client bundle or in any `NEXT_PUBLIC_` variable |
 | Headers | CSP (`default-src 'self'`), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `frame-ancestors 'none'` |
 | Privacy | Contact details masked before sending; no server logs of request text (only length, latency and model); user requests never stored on the server (Redis holds only rate-limit counters and the 3 example results) |
-| Bots | **Cloudflare Turnstile** (invisible mode) token required for AI calls and verified on the server; normal users see nothing. Stops scripts from using up the daily cap during judging |
+| Bots | **Cloudflare Turnstile** (invisible mode) token verified on the server; normal users see nothing. A request that doesn't pass gets only 5 AI analyses per IP per day, and none if the limiter isn't working, so scripts can't use up the daily cap from one address |
 | Threat model (in README) | Honest: the origin check only stops other websites; IP limits can be dodged with many IPs; the bot check, the daily cap and the provider spending limits bound the worst-case cost; the cached examples keep the demo working even then |
 | Prompt injection | Delimited input, schema-constrained output, and every quote verified, so injected text can't create a fake Confirmed fact |
 | Accessibility | WCAG 2.2 AA contrast; labels as text plus colour; full keyboard flow; `aria-live` for analysis status; visible focus |

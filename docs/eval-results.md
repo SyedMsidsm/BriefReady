@@ -1,6 +1,20 @@
 # Accuracy on real job posts
 
-## Current version: 82%
+## Current version: 83% (main model `gemma-4-26b-a4b-it`)
+
+Measured Thu 17 Dec 2026, after the main model `deepseek-v4-flash` stopped being offered, three
+runs on the same 15 held-out posts with a 12 second limit per call:
+
+| Measure | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Labels matching the hand labels | 85% | 82% | 82% |
+| Said Confirmed where the label said Missing, out of 105 | 0 | 0 | 0 |
+| AI quotes found in the text | 98% | 99% | 99% |
+| Made-up quotes caught | 2 | 1 | 1 |
+| Requests answered | 15 of 15 | 15 of 15 | 15 of 15 |
+| Median time | 1.9 s | 1.9 s | 1.9 s |
+
+## With `deepseek-v4-flash`: 82%
 
 Measured Fri 11 Dec 2026, after the code review fixes (commit `8b4182c`), three runs on the 15
 held-out posts:

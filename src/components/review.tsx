@@ -48,15 +48,20 @@ function show(elements: Element[]) {
 
 const showQuote = (id: string) => show([...document.querySelectorAll(`[data-items~="${id}"]`)]);
 
+export const BOX_WAITING =
+  "Tick the box at the bottom right to show you're a person. If you don't, we carry on in 15 seconds, with a lower daily limit.";
+
 export function Review({
   sent,
   report,
+  boxWaiting,
   onEdit,
   onRetry,
   onExamples,
 }: {
   sent: Sent;
   report: Report | null;
+  boxWaiting: boolean;
   onEdit: Edit;
   onRetry: () => void;
   onExamples: () => void;
@@ -95,8 +100,13 @@ export function Review({
           <>
             <p className="text-sm text-muted">
               <strong className="text-ink">Rule check done.</strong>{" "}
-              {sent.vague.length === 1 ? "1 vague word" : `${sent.vague.length} vague words`} found · Asking the AI…
+              {sent.vague.length === 1 ? "1 vague word" : `${sent.vague.length} vague words`} found · {boxWaiting ? "Waiting for the bot check." : "Asking the AI…"}
             </p>
+            {boxWaiting && (
+              <p className="mt-3 rounded-control bg-unclear-bg p-3 text-unclear">
+                {BOX_WAITING}
+              </p>
+            )}
             <div aria-hidden="true">
               {["w-2/3", "w-full", "w-5/6", "w-3/5"].map((width) => (
                 <div key={width} className={`my-4 h-3.5 rounded-badge bg-line ${width}`} />

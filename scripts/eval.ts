@@ -1,5 +1,5 @@
 // Scores labelled requests the way the app would show them (SPEC sections 9 and 13).
-// Usage: npm run eval -- --set=held-out deepseek-v4-flash   (the 15 study posts we report)
+// Usage: npm run eval -- --set=held-out gemma-4-26b-a4b-it  (the 15 study posts we report)
 //        npm run eval -- --set=tuning                       (the other 5 study posts)
 //        npm run eval                                       (made-up requests, all candidate models)
 import { readdirSync, readFileSync } from "node:fs";
@@ -11,8 +11,8 @@ import { detectVague } from "../src/lib/vague/detect";
 import { verifyItems } from "../src/lib/verify/quote";
 
 const CANDIDATES = [
-  "deepseek-v4-flash", "glm-5.3-flash", "glm-5.2", "qwen3.5-397b",
-  "qwen3.8-27b", "gemma-4-31b-it", "gemma-4-26b-a4b-it",
+  "gemma-4-26b-a4b-it", "gemma-4-31b-it", "glm-5.3-flash", "glm-5.2",
+  "qwen3.8-27b", "qwen4-35b-a3b", "qwen3.5-397b", "deepseek-v4.1-flash-1017",
 ];
 const CORE: DecisionKey[] = [
   "pages_screens", "features", "content_owner", "deadline", "budget", "revisions", "definition_of_done",

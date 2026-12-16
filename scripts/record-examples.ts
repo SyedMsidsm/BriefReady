@@ -14,7 +14,7 @@ async function main() {
   for (const example of EXAMPLES) {
     const { text } = mask(example.text);
     const ai = await extractWithFallback(text);
-    if (!ai) throw new Error(`No answer for "${example.name}"`);
+    if (!ai || ai === "busy") throw new Error(`No answer for "${example.name}"`);
     results.push({ name: example.name, model: ai.model, output: ai.output });
 
     const { items } = assemble(ai.output.projectType, verifyItems(text, ai.output.items), detectVague(text));

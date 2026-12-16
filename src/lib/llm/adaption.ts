@@ -5,13 +5,16 @@ import { SYSTEM_PROMPT, userPrompt } from "./prompt";
 
 const ENDPOINT = "https://api.prod.adaptionlabs.ai/api/v1/chat/completions";
 
-const CALL_LIMIT_MS = 25_000;
-const TOTAL_LIMIT_MS = 55_000; // the route is cut off at 60 s
+const CALL_LIMIT_MS = 12_000;
+const TOTAL_LIMIT_MS = 40_000; // three models; the route is cut off at 60 s
 
-/** The main model, then the backup: chosen in docs/model-bakeoff.md. */
+/** The main model, then two backups from other families: chosen in docs/model-bakeoff.md. */
 export const adaptionModels = () => [
-  process.env.ADAPTION_MODEL || "deepseek-v4-flash",
-  process.env.ADAPTION_FALLBACK_MODEL || "gemma-4-26b-a4b-it",
+  ...new Set([
+    process.env.ADAPTION_MODEL || "gemma-4-26b-a4b-it",
+    process.env.ADAPTION_FALLBACK_MODEL || "glm-5.2",
+    "qwen3.8-27b",
+  ]),
 ];
 
 type Message = { role: string; content: string };
@@ -89,16 +92,21 @@ export async function extract(
   throw new Error("Adaption gave invalid output twice");
 }
 
-/** Tries the main model, then the backup, within one time budget. Null if neither answers. */
+/**
+ * Tries each model in turn within one time budget. If none answers: "busy" when the provider
+ * limited us (waiting helps), otherwise null.
+ */
 export async function extractWithFallback(maskedText: string) {
   const deadline = Date.now() + TOTAL_LIMIT_MS;
+  let busy = false;
   for (const model of adaptionModels()) {
     try {
       return { ...(await extract(maskedText, model, deadline)), model };
     } catch (error) {
       // Never log the request text.
       console.error(`analyze: ${model} failed: ${(error as Error).message}`);
+      busy ||= (error as Error).message.endsWith("429");
     }
   }
-  return null;
+  return busy ? ("busy" as const) : null;
 }
