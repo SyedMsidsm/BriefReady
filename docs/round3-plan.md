@@ -184,11 +184,11 @@ as tests. Contradictions written by someone else: not done yet.
 
 ### 6. No walkthrough needed
 
-- [ ] One example that shows all three improvements in under a minute.
-- [ ] On phones, a shorter request box so results are on the first screen.
-- [ ] Add and delete deliverables.
-- [ ] Tab icon, a preview image for the shared link, our own "page not found" screen.
-- [ ] Browser tests of the whole journey on desktop and phone, with the accessibility scan.
+- [x] One example that shows all three improvements in under a minute.
+- [x] On phones, a shorter request box so results are on the first screen.
+- [x] Add and delete deliverables.
+- [x] Tab icon, a preview image for the shared link, our own "page not found" screen.
+- [x] Browser tests of the whole journey on desktop and phone, with the accessibility scan.
 - [ ] Friday night: friends try the reply step without help, on their own phones (one iPhone if
       possible), and write their feedback themselves; fix what they trip on.
 - [ ] Optional: Syed does a 10-minute screen-reader pass (NVDA).

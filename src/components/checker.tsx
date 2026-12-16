@@ -276,9 +276,12 @@ export function Checker() {
           </p>
 
           <div className="mt-6 border-t border-line pt-4">
-            <p className="mb-2 text-sm text-muted">No request handy? Try one:</p>
+            <p className="mb-2 text-sm text-muted">
+              No request handy? Try one. <b className="text-ink">Yoga studio</b> shows everything in a minute: it
+              contradicts itself, and has a sample client reply.
+            </p>
             <div className="flex flex-wrap gap-2">
-              {EXAMPLES.map((example) => (
+              {EXAMPLES.map((example, index) => (
                 <button
                   key={example.name}
                   type="button"
@@ -287,7 +290,7 @@ export function Checker() {
                     type(example.text);
                     check(example.text, MAX_TYPED);
                   }}
-                  className={`${secondary} py-1 text-sm`}
+                  className={`${index ? secondary : primary} py-1 text-sm`}
                 >
                   {example.name}
                 </button>

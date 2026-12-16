@@ -2,6 +2,50 @@
   "promptVersion": "2",
   "results": [
     {
+      "name": "Yoga studio",
+      "model": "gemma-4-26b-a4b-it",
+      "output": {
+        "projectType": "website",
+        "items": [
+          {
+            "decision": "pages_screens",
+            "label": "unclear",
+            "summary": "The client requests three to four pages but notes eight.",
+            "quote": "three - four pages. ... My partner's notes say 8 pages",
+            "reason": "Conflicting page count requirements"
+          },
+          {
+            "decision": "features",
+            "label": "confirmed",
+            "summary": "Online class booking functionality required.",
+            "quote": "People should be able to book a class online.",
+            "reason": "Specific feature requested"
+          },
+          {
+            "decision": "budget",
+            "label": "confirmed",
+            "summary": "The budget is set at $700.",
+            "quote": "Our budget is $700",
+            "reason": "Specific amount provided"
+          },
+          {
+            "decision": "deadline",
+            "label": "confirmed",
+            "summary": "The website must be live by 20 January.",
+            "quote": "need it live by 20 January",
+            "reason": "Specific date provided"
+          },
+          {
+            "decision": "brand_assets",
+            "label": "confirmed",
+            "summary": "A logo is available for use.",
+            "quote": "We have a logo.",
+            "reason": "Asset availability stated"
+          }
+        ]
+      }
+    },
+    {
       "name": "Bakery website",
       "model": "gemma-4-26b-a4b-it",
       "output": {
@@ -150,6 +194,32 @@
   ],
   "replyPromptVersion": "1",
   "replies": [
+    {
+      "name": "Yoga studio",
+      "model": "gemma-4-26b-a4b-it",
+      "answers": [
+        {
+          "decision": "pages_screens",
+          "label": "confirmed",
+          "quote": "Let's do 4 pages."
+        },
+        {
+          "decision": "content_owner",
+          "label": "confirmed",
+          "quote": "I will send the photos and text by 5 January."
+        },
+        {
+          "decision": "revisions",
+          "label": "confirmed",
+          "quote": "Two rounds of changes is fine."
+        },
+        {
+          "decision": "approver",
+          "label": "confirmed",
+          "quote": "I will approve it myself."
+        }
+      ]
+    },
     {
       "name": "Bakery website",
       "model": "gemma-4-26b-a4b-it",

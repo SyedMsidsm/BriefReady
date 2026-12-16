@@ -2,8 +2,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-async function expectAccessible(page: Page) {
-  const { violations } = await new AxeBuilder({ page })
+/** `only` limits the scan to an open popover: what it covers would count as too small to press. */
+async function expectAccessible(page: Page, only?: string) {
+  const axe = new AxeBuilder({ page });
+  if (only) axe.include(only);
+  const { violations } = await axe
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
@@ -73,7 +76,7 @@ test("answer codes from the client fill the brief", async ({ page }) => {
   await page.getByRole("button", { name: /^Copy \d+ questions$/ }).click();
   await expect(page.getByText("Questions copied")).toBeVisible();
 
-  await page.getByRole("button", { name: "Got the client's reply? Paste it here" }).click();
+  await page.getByRole("button", { name: /client's reply/ }).click();
   await page.getByLabel("The client's reply").fill("1b, 2a, 9z");
   await page.getByRole("button", { name: "Read reply" }).click();
   await expect(page.getByText("Revisions: Missing → Confirmed (2 rounds)")).toBeVisible();
@@ -109,7 +112,7 @@ test("an uploaded text file is read into the box", async ({ page }) => {
 test("a sample reply in ordinary words fills the brief", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Bakery website" }).click();
-  await page.getByRole("button", { name: "Got the client's reply? Paste it here" }).click();
+  await page.getByRole("button", { name: /client's reply/ }).click();
   await page.getByRole("button", { name: "Try a sample reply" }).click();
   await page.getByRole("button", { name: "Read reply" }).click();
 
@@ -128,7 +131,7 @@ test("with the reply reader down, codes still apply and the text stays", async (
   await page.route("**/api/analyze", (route) => route.abort());
   // No bot check in this test, so nothing waits for it.
   await page.route("**/turnstile/**", (route) => route.abort());
-  await page.getByRole("button", { name: "Got the client's reply? Paste it here" }).click();
+  await page.getByRole("button", { name: /client's reply/ }).click();
   const box = page.getByLabel("The client's reply");
   await box.fill("1b\nand we need it live by June");
   await page.getByRole("button", { name: "Read reply" }).click();
@@ -155,7 +158,7 @@ test("a request that contradicts itself is flagged, and the answer settles it", 
   await page.getByRole("tab", { name: /Questions/ }).click();
   await expect(page.getByLabel(/^Question \d+$/).first()).toHaveValue(/Which is correct\?/);
   await page.getByRole("button", { name: /^Copy \d+ questions$/ }).click();
-  await page.getByRole("button", { name: "Got the client's reply? Paste it here" }).click();
+  await page.getByRole("button", { name: /client's reply/ }).click();
   await page.getByLabel("The client's reply").fill("1b");
   await page.getByRole("button", { name: "Read reply" }).click();
   await expect(chip).toHaveCount(0);
@@ -229,7 +232,7 @@ test("bad input, a damaged save and clearing drafts", async ({ page }) => {
   await page.getByRole("button", { name: /Recent/ }).click();
   await page.getByRole("button", { name: "Clear all drafts" }).click();
   await expect(page.getByText("All drafts cleared.")).toBeVisible();
-  await expectAccessible(page);
+  await expectAccessible(page, "#recent-drafts");
   await page.locator("#recent-drafts").getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("button", { name: /^Our café/ })).toBeVisible();
 });
@@ -260,4 +263,51 @@ test("a slow AI says it is still working, and Retry keeps what was typed", async
   await expect(page.getByRole("tablist")).toBeVisible({ timeout: 30_000 });
   await page.getByRole("tab", { name: "Brief" }).click();
   await expect(page.getByLabel("Budget", { exact: true })).toHaveValue("Typed by me");
+});
+
+test("the whole journey on the yoga example: contradiction, questions, reply, brief", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Yoga studio" }).click();
+  await expect(page.getByRole("button", { name: "1 contradiction" })).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: /^Copy \d+ questions$/ }).click();
+  await expect(page.getByText("Questions copied")).toBeVisible();
+  await page.getByRole("button", { name: /client's reply/ }).click();
+  await page.getByRole("button", { name: "Try a sample reply" }).click();
+  await page.getByRole("button", { name: "Read reply" }).click();
+  await expect(page.getByText(/Revisions: Missing → Confirmed/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "1 contradiction" })).toHaveCount(0);
+
+  await page.getByRole("tab", { name: "Brief" }).click();
+  await page.getByRole("button", { name: "Add a deliverable" }).click();
+  const added = page.getByLabel(/^Deliverable \d+$/).last();
+  await added.fill("A one-page style guide");
+  const lines = await page.getByLabel(/^Deliverable \d+$/).count();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: `Delete deliverable ${lines}` }).click();
+  await expect(page.getByLabel(/^Deliverable \d+$/)).toHaveCount(lines - 1);
+  expect(await noSidewaysScroll(page)).toBe(true);
+});
+
+test("on a phone the results start on the first screen", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "phone layout only");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Yoga studio" }).click();
+  const counts = page.getByText(/\d+ Confirmed/);
+  await expect(counts).toBeVisible({ timeout: 30_000 });
+  expect((await counts.boundingBox())!.y).toBeLessThan(page.viewportSize()!.height - 120);
+});
+
+test("a wrong address, the tab icon and the shared-link picture", async ({ page }) => {
+  const missing = await page.goto("/nothing-here");
+  expect(missing!.status()).toBe(404);
+  await expectAccessible(page);
+  await page.getByRole("link", { name: "Go to the start" }).click();
+  await expect(start(page)).toBeVisible();
+  for (const selector of ['link[rel="icon"]', 'meta[property="og:image"]']) {
+    const found = page.locator(selector).first();
+    const address = (await found.getAttribute("href")) ?? (await found.getAttribute("content"))!;
+    const url = new URL(address, "http://x"); // the path, on whichever site is under test
+    const file = await page.request.get(url.pathname + url.search);
+    expect(file.ok(), selector).toBe(true);
+  }
 });

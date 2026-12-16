@@ -40,9 +40,8 @@ export function BriefPanel({ report, onEdit }: { report: Report; onEdit: Edit })
           </div>
         ))}
       </div>
-      {deliverables.length > 0 && (
-        <>
           <h3 className="mt-6 mb-1 font-bold">Deliverables</h3>
+          {deliverables.length === 0 && <p className="text-sm text-muted">None yet.</p>}
           <ul>
             {deliverables.map((deliverable, index) => (
               <li key={index} className="flex items-start gap-2 py-1">
@@ -58,13 +57,28 @@ export function BriefPanel({ report, onEdit }: { report: Report; onEdit: Edit })
                   value={deliverable.text}
                   onChange={(e) => editDeliverable(index, { text: e.target.value })}
                   aria-label={`Deliverable ${index + 1}`}
+                  autoFocus={!deliverable.text}
+                  placeholder="What you will hand over"
                   className={`${field} ${deliverable.confirmed ? "font-serif" : "text-muted italic"}`}
                 />
+                <button
+                  type="button"
+                  onClick={() => onEdit((r) => ({ ...r, deliverables: r.deliverables.filter((_, i) => i !== index) }))}
+                  aria-label={`Delete deliverable ${index + 1}`}
+                  className={`${secondary} py-1.5`}
+                >
+                  ✕
+                </button>
               </li>
             ))}
           </ul>
-        </>
-      )}
+          <button
+            type="button"
+            onClick={() => onEdit((r) => ({ ...r, deliverables: [...r.deliverables, { text: "", confirmed: true }] }))}
+            className={`${secondary} mt-1 py-1 text-sm`}
+          >
+            Add a deliverable
+          </button>
       <h3 className="mt-6 mb-1 font-bold">Assumptions</h3>
       <p className="text-sm text-muted">
         Your own guesses. They are copied under their own heading, marked as not confirmed by the client.

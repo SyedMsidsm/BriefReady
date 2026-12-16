@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { POST } from "../../src/app/api/analyze/route";
 import { assemble } from "../../src/lib/assemble";
-import { cachedExample } from "../../src/lib/example-cache";
+import { cachedExample, cachedReply } from "../../src/lib/example-cache";
 import { EXAMPLES } from "../../src/lib/examples";
 import { questionsText } from "../../src/lib/export";
 import { mask } from "../../src/lib/mask";
@@ -42,7 +42,7 @@ function reportFor(text: string) {
   const vague = detectVague(masked);
   const report: Report = {
     projectType: output.projectType,
-    ...assemble(output.projectType, verifyItems(masked, output.items), vague),
+    ...assemble(output.projectType, verifyItems(masked, output.items), vague, masked),
     meta: { aiUsed: true, quotesChecked: 1 },
   };
   return { report, vague };
@@ -132,6 +132,7 @@ describe("POST /api/analyze with a reply", () => {
 // The promise: on 3 pairs every answered point changes label with a quote from the reply, and
 // nothing else changes. The AI's answers are the ones recorded from the real model.
 const ANSWERED: Record<string, DecisionKey[]> = {
+  "Yoga studio": ["pages_screens", "content_owner", "revisions", "approver"],
   "Bakery website": ["revisions", "deadline", "content_owner"],
   "Expense-tracker app": ["budget", "revisions", "approver", "pages_screens"],
   "Logo refresh": ["pages_screens", "deadline"],
@@ -170,8 +171,18 @@ describe.each(EXAMPLES)("the sample reply to $name", ({ name, text, reply }) => 
   });
 });
 
-describe("messy replies", () => {
+test("the first example has a contradiction, and its sample reply settles it", () => {
   const { report, vague } = reportFor(EXAMPLES[0].text);
+  expect(report.items.filter((i) => i.conflict).map((i) => i.decision)).toEqual(["pages_screens"]);
+  const clean = cleanReply(EXAMPLES[0].reply, asSent(report.questions, true));
+  const asked = openQuestions(report, clean);
+  const { answers } = verifyReply(clean, asked, cachedReply(clean, asked)!.output.answers);
+  const after = applyReply(report, clean, vague, answers).report;
+  expect(after.items.filter((i) => i.conflict)).toEqual([]);
+});
+
+describe("messy replies", () => {
+  const { report, vague } = reportFor(EXAMPLES.find((e) => e.name === "Bakery website")!.text);
   const sent = asSent(report.questions, true);
 
   test("our own questions sent back are removed before reading", () => {

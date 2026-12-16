@@ -157,7 +157,13 @@ function Source({
       <h2 id="source-title" className="mb-3 text-sm font-semibold tracking-wider text-muted uppercase">
         Client request
       </h2>
-      <p className="rounded-control border border-line bg-surface px-5 py-4 font-serif text-lg leading-8 break-words whitespace-pre-wrap">
+      {/* Short on phones so the results are on the first screen. Focusable, so it can be scrolled by keyboard. */}
+      <p
+        tabIndex={0}
+        aria-label="Request text"
+        role="group"
+        className="rounded-control border border-line bg-surface px-5 py-4 font-serif text-lg leading-8 break-words whitespace-pre-wrap max-sm:max-h-44 max-sm:overflow-y-auto max-sm:px-3 max-sm:py-2 max-sm:text-base max-sm:leading-7"
+      >
         {segments(sent.text, items, sent.vague).map((part) => {
           const item = part.items[0];
           const tabStop = !!item && !reachable.has(item.id);
@@ -553,7 +559,8 @@ function Results({
           }}
           className={secondary}
         >
-          Got the client&apos;s reply? Paste it here
+          <span className="max-sm:hidden">Got the client&apos;s reply? Paste it here</span>
+          <span className="sm:hidden">Paste client&apos;s reply</span>
         </button>
         <label className="flex cursor-pointer items-center gap-1.5 text-sm text-muted">
           <input type="checkbox" checked={markdown} onChange={(e) => setMarkdown(e.target.checked)} />

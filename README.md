@@ -20,6 +20,8 @@ Built by Syed Musid Syed Mohsin (team Quanta) for CodeEncoders, Round 2.
 - Lists the questions for the client, with the decisions most often left out first. Each has 2 to 4
   answer choices you can edit. The copied message letters them, adds "Other" and asks the client to
   reply in one line, such as "1b, 2a, 3c".
+- Lets you add and delete deliverables. The "Yoga studio" example shows a contradiction, the
+  questions and a client reply in under a minute.
 - Keeps your work: the box and the result survive a refresh, Back goes to the start screen, the same
   request opens the saved result, and Retry keeps what you typed.
 - Flags a request that contradicts itself, such as "three - four pages" in one place and "8 pages"
@@ -133,7 +135,7 @@ The backups come from two other model families. Details:
 
 ## Tests
 
-- 376 unit tests cover the quote checker, masking, labelling rules, file reading, the usage limits,
+- 382 unit tests cover the quote checker, masking, labelling rules, file reading, the usage limits,
   the bot check and the server route. GitHub runs them, lint and the build on every push.
 - Browser tests run the whole flow on the live site at desktop and phone width, with an
   [axe](https://github.com/dequelabs/axe-core) scan on each screen: no WCAG A or AA violations. It
