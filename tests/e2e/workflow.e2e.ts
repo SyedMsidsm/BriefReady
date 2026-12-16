@@ -81,6 +81,11 @@ test("answer codes from the client fill the brief", async ({ page }) => {
   expect(await noSidewaysScroll(page)).toBe(true);
   await expectAccessible(page);
 
+  // What was masked in the request stays with the request, above the reply.
+  const note = await page.getByText("Masked before sending").boundingBox();
+  const replyTitle = await page.getByRole("heading", { name: "Client's reply" }).boundingBox();
+  expect(note!.y).toBeLessThan(replyTitle!.y);
+
   // The same reply again changes nothing.
   await page.getByRole("button", { name: "Read reply" }).click();
   await expect(page.getByText("Nothing new")).toBeVisible();

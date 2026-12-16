@@ -186,6 +186,11 @@ function Source({
       <p className="mt-3 text-sm text-muted">
         Solid underline: confirmed. Dotted underline: unclear. Dashed box: vague word.
       </p>
+      {sent.masked.length > 0 && (
+        <p className="mt-1 text-sm break-words text-muted">
+          Masked before sending: {sent.masked.map((m) => m.value).join(", ")}
+        </p>
+      )}
       {reply && (
         <>
           <h2 className="mt-5 mb-3 text-sm font-semibold tracking-wider text-muted uppercase">Client&apos;s reply</h2>
@@ -201,11 +206,6 @@ function Source({
             ))}
           </p>
         </>
-      )}
-      {sent.masked.length > 0 && (
-        <p className="mt-1 text-sm break-words text-muted">
-          Masked before sending: {sent.masked.map((m) => m.value).join(", ")}
-        </p>
       )}
     </section>
   );
