@@ -128,7 +128,7 @@ export function findQuote(request: string, quote: string): Quote | null {
 export function verifyItems(request: string, items: ModelOutput["items"]): Item[] {
   const vague = detectVague(request);
   // No quote at all is the AI saying "not mentioned", not a made-up quote. The checklist covers it.
-  return items.filter((item) => hasWord(item.quote)).map(({ quote: claimed, ...item }, i) => {
+  const checked: Item[] = items.filter((item) => hasWord(item.quote)).map(({ quote: claimed, ...item }, i) => {
     const base = { ...item, id: `ai-${i}`, origin: "ai" as const };
     const quote = findQuote(request, claimed);
     if (quote) return ground({ ...base, quote }, vague, request);
@@ -139,4 +139,27 @@ export function verifyItems(request: string, items: ModelOutput["items"]): Item[
       rejectedQuote: claimed,
     };
   });
+  return [...checked, ...mentionedAssets(request, checked)];
+}
+
+// The AI can fold "our logo is ready" into another point, and the checklist would then say no
+// logo is mentioned. A mention in the text is shown instead, for the user to check.
+const ASSETS = /\b(?:logos?|brand (?:colou?rs?|guidelines|assets|kit)|fonts?)\b/i;
+
+function mentionedAssets(request: string, items: Item[]): Item[] {
+  if (items.some((item) => item.decision === "brand_assets" && item.quote)) return [];
+  const sentence = request.match(/[^.!?\n]+/g)?.find((part) => ASSETS.test(part))?.trim();
+  const quote = sentence && findQuote(request, sentence.slice(0, 300));
+  if (!quote) return [];
+  return [
+    {
+      id: "ai-assets",
+      decision: "brand_assets",
+      label: "unclear",
+      summary: "",
+      reason: "Mentioned in your request: check what you will get",
+      quote,
+      origin: "ai",
+    },
+  ];
 }

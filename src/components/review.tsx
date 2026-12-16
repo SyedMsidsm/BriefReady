@@ -356,16 +356,15 @@ function Results({
                 <h3 className="font-semibold">{decisionName(item.decision, projectType)}</h3>
                 {item.quote && (
                   <blockquote className="mt-1 font-serif">
-                    “
                     <button
                       type="button"
                       onClick={() => showQuote(item.id)}
                       title="Show in the request"
                       className="cursor-pointer border-b border-ink text-left"
                     >
-                      {item.quote.text}
+                      {/* Inside the button, or a long quote pushes its marks onto lines of their own. */}
+                      “{item.quote.text}”
                     </button>
-                    ”
                   </blockquote>
                 )}
                 <p className="mt-1 text-sm text-muted">{item.reason}</p>

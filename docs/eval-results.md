@@ -14,6 +14,10 @@ runs on the same 15 held-out posts with a 12 second limit per call:
 | Requests answered | 15 of 15 | 15 of 15 | 15 of 15 |
 | Median time | 1.9 s | 1.9 s | 1.9 s |
 
+Later on 17 Dec two rules were added (pages are Confirmed only when named or counted, and
+"eventually" counts as vague) and a mention of a logo or fonts is now shown. One run afterwards:
+86 of 105 (82%), no false Confirmed.
+
 ## With `deepseek-v4-flash`: 82%
 
 Measured Fri 11 Dec 2026, after the code review fixes (commit `8b4182c`), three runs on the 15

@@ -70,6 +70,9 @@ Three runs of the main model, `gemma-4-26b-a4b-it`, on 17 Dec:
 | Requests answered | 45 of 45 |
 | Median time for the AI answer | about 2 seconds |
 
+One more run after later labelling rules (pages must be named, "eventually" is vague) scored 82%,
+still with no false Confirmed.
+
 Read 83% as a little optimistic. The labelling rules were designed on 5 other posts, but these 15
 had been scored before the rules were written, and the backup models were chosen on them. On 15
 posts collected after most of the rules were finished, an earlier version (with another model)
@@ -120,7 +123,7 @@ The backups come from two other model families. Details:
 
 ## Tests
 
-- 250 unit tests cover the quote checker, masking, labelling rules, file reading, the usage limits,
+- 268 unit tests cover the quote checker, masking, labelling rules, file reading, the usage limits,
   the bot check and the server route. GitHub runs them, lint and the build on every push.
 - Browser tests run the whole flow on the live site at desktop and phone width, with an
   [axe](https://github.com/dequelabs/axe-core) scan on each screen: no WCAG A or AA violations. It

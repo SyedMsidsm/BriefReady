@@ -36,6 +36,15 @@ const UNSETTLED =
 const NUMBER = `(?:\\d+|${NUMBER_WORDS.join("|")})`;
 const PAGE_RANGE = new RegExp(`\\b${NUMBER}\\s*(?:-|–|—|to\\b|or\\b)\\s*${NUMBER}[\\s-]+(?:pages?|screens?)\\b`, "i");
 
+// "Upgrade to an e-commerce site" names the product, not its pages. A list of files to deliver
+// ("a logo and a flyer") has no product word, so it isn't touched.
+const PRODUCT = /\b(?:web ?site|site|app|application|store|shop|platform|e-?commerce)\b/i;
+const PAGE_WORD = /\b(?:pages?|screens?)\b/i;
+const PAGE_NAMES =
+  /\b(?:home|about|contact|menu|gallery|blog|shop|services|pricing|faq|log ?in|sign ?up|dashboard|profile|settings|check ?out|cart|portfolio)\b/gi;
+const listsNoPages = (quote: string) =>
+  PRODUCT.test(quote) && !PAGE_WORD.test(quote) && (quote.match(PAGE_NAMES)?.length ?? 0) < 2;
+
 // A listed price isn't the budget if the client also says the price is open.
 // "Not negotiable" and "non-negotiable" say the opposite.
 const PRICE_OPEN =
@@ -75,6 +84,10 @@ export function ground(item: Item, vague: VagueHit[], request: string): Item {
 
   if (item.label === "confirmed" && item.decision === "pages_screens" && PAGE_RANGE.test(quote.text)) {
     return { ...item, label: "unclear", reason: "The number of pages isn't fixed" };
+  }
+
+  if (item.label === "confirmed" && item.decision === "pages_screens" && listsNoPages(quote.text)) {
+    return { ...item, label: "unclear", reason: "No pages or screens are named" };
   }
 
   if (item.label === "confirmed" && item.decision === "budget" && PRICE_OPEN.test(request)) {
