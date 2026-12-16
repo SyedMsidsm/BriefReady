@@ -8,11 +8,29 @@ export function briefDecisions(projectType: ProjectType, brief: Analysis["brief"
   return [...new Set([...CHECKLISTS[projectType], ...(Object.keys(brief) as DecisionKey[])])];
 }
 
-export function questionsText(questions: Question[]) {
-  return questions
-    .filter((q) => q.text.trim())
-    .map((q, i) => `${i + 1}. ${q.text.trim()}`)
-    .join("\n");
+const letter = (index: number) => String.fromCharCode(97 + index);
+
+/** The message for the client: numbered questions, lettered choices and how to answer in one line. */
+export function questionsText(questions: Question[], { choices = true, markdown = false, opening = true } = {}) {
+  const asked = questions.filter((q) => q.text.trim());
+  if (!asked.length) return "";
+  const example: string[] = [];
+  const blocks = asked.map((question, i) => {
+    const title = `${i + 1}. ${question.text.trim()}`;
+    const options = choices ? (question.options ?? []).map((o) => o.trim()).filter(Boolean) : [];
+    if (!options.length) return title;
+    if (example.length < 3) example.push(`${i + 1}${"bac"[example.length]}`);
+    const lines = [...options, "Other"].map((o, at) => `   ${markdown ? "- " : ""}${letter(at)}) ${o}`);
+    return [title, ...lines].join("\n");
+  });
+  return [
+    opening ? "A few quick questions before I start:" : "",
+    // A blank line between questions only when they have choices under them.
+    blocks.join(example.length ? "\n\n" : "\n"),
+    example.length ? `Reply with the letters, for example: ${example.join(", ")}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 export function briefText({ projectType, brief, deliverables, assumptions = [] }: Report, markdown = false) {
@@ -37,8 +55,8 @@ export function briefText({ projectType, brief, deliverables, assumptions = [] }
     .join("\n\n");
 }
 
-export function bothText(report: Report, questions: Question[], markdown = false) {
-  const asked = questionsText(questions);
+export function bothText(report: Report, questions: Question[], markdown = false, choices = true) {
+  const asked = questionsText(questions, { choices, markdown, opening: false });
   const heading = markdown ? "## Questions\n\n" : "QUESTIONS\n";
   return [briefText(report, markdown), asked && heading + asked].filter(Boolean).join("\n\n");
 }

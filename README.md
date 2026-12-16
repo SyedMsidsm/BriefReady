@@ -17,8 +17,9 @@ Built by Syed Musid Syed Mohsin (team Quanta) for CodeEncoders, Round 2.
 - Boxes vague words such as "modern" or "ASAP" and asks what they mean.
 - Drafts a brief from the Confirmed points only. Every other field reads "To be confirmed", and you
   can edit all of it.
-- Lists the questions for the client, with the decisions most often left out first. Copy them as
-  plain text or Markdown.
+- Lists the questions for the client, with the decisions most often left out first. Each has 2 to 4
+  answer choices you can edit. The copied message letters them, adds "Other" and asks the client to
+  reply in one line, such as "1b, 2a, 3c".
 - Lets you correct it. Change the project type, mark a quoted point Confirmed or Unclear, remove a
   point, and write down your own assumptions, which are copied apart from the brief.
 
@@ -119,7 +120,7 @@ The backups come from two other model families. Details:
 
 ## Tests
 
-- 233 unit tests cover the quote checker, masking, labelling rules, file reading, the usage limits,
+- 250 unit tests cover the quote checker, masking, labelling rules, file reading, the usage limits,
   the bot check and the server route. GitHub runs them, lint and the build on every push.
 - Browser tests run the whole flow on the live site at desktop and phone width, with an
   [axe](https://github.com/dequelabs/axe-core) scan on each screen: no WCAG A or AA violations. It

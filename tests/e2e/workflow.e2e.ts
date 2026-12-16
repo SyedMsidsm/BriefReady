@@ -42,6 +42,12 @@ test("example, review, edit, copy and reopen", async ({ page }) => {
 
   await page.getByRole("tab", { name: /Questions/ }).click();
   await page.getByLabel("Question 1", { exact: true }).fill("My own question?");
+  await page.getByLabel("Choices for question 1, one per line").fill("Red\nBlue");
+  await page.getByRole("button", { name: /^Copy \d+ questions$/ }).click();
+  await expect(page.getByText("Questions copied")).toBeVisible();
+  expect((await page.evaluate(() => navigator.clipboard.readText())).replaceAll("\r", "")).toContain(
+    "1. My own question?\n   a) Red\n   b) Blue\n   c) Other",
+  );
   expect(await noSidewaysScroll(page)).toBe(true);
   await expectAccessible(page);
 

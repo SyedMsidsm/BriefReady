@@ -202,9 +202,11 @@ function Results({
   const { projectType, items, questions, meta } = report;
   const [allQuestions, setAllQuestions] = useState(false);
   const [markdown, setMarkdown] = useState(false);
+  const [withChoices, setWithChoices] = useState(true);
   const [toast, setToast] = useState<{ message: string; undo?: () => void } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const shown = allQuestions ? questions : questions.slice(0, TOP_QUESTIONS);
+  const toCopy = shown.filter((q) => q.text.trim()).length;
   const rejected = items.filter((item) => item.rejectedQuote !== undefined);
 
   function notify(message: string, undo?: () => void) {
@@ -402,9 +404,15 @@ function Results({
       <div role="tabpanel" id="panel-questions" aria-labelledby="tab-questions" hidden={tab !== "questions"}>
         <p className="text-sm text-muted">
           {questions.length
-            ? "Most-often-missing first, based on our study of 20 real job posts. Edit, reorder or delete before copying."
+            ? "Most-often-missing first, based on our study of 20 real job posts. Edit the questions and their choices, reorder or delete before copying."
             : "No questions to send."}
         </p>
+        {questions.length > 0 && (
+          <label className="mt-2 flex cursor-pointer items-center gap-1.5 text-sm">
+            <input type="checkbox" checked={withChoices} onChange={(e) => setWithChoices(e.target.checked)} />
+            Copy with answer choices (“Other” is added to each list)
+          </label>
+        )}
         <QuestionsPanel shown={shown} onEdit={onEdit} onDelete={deleteQuestion} />
         {questions.length > TOP_QUESTIONS && (
           <button
@@ -418,9 +426,13 @@ function Results({
       </div>
 
       <div className="sticky bottom-0 mt-6 flex flex-wrap items-center gap-2 border-t border-line bg-paper py-3">
-        {shown.length > 0 && (
-          <button type="button" onClick={() => copy(questionsText(shown), "Questions copied")} className={primary}>
-            Copy questions
+        {toCopy > 0 && (
+          <button
+            type="button"
+            onClick={() => copy(questionsText(shown, { choices: withChoices }), "Questions copied")}
+            className={primary}
+          >
+            Copy {toCopy} {toCopy === 1 ? "question" : "questions"}
           </button>
         )}
         <button type="button" onClick={() => copy(briefText(report, markdown), "Brief copied")} className={secondary}>
@@ -428,7 +440,7 @@ function Results({
         </button>
         <button
           type="button"
-          onClick={() => copy(bothText(report, shown, markdown), "Brief and questions copied")}
+          onClick={() => copy(bothText(report, shown, markdown, withChoices), "Brief and questions copied")}
           className={secondary}
         >
           Copy both

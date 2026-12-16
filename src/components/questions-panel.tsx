@@ -44,6 +44,21 @@ export function QuestionsPanel({
               }
               className={field}
             />
+            <textarea
+              rows={Math.max(2, question.options?.length ?? 0)}
+              value={question.options?.join("\n") ?? ""}
+              aria-label={`Choices for question ${index + 1}, one per line`}
+              placeholder="Answer choices, one per line"
+              onChange={(e) =>
+                onEdit((r) => ({
+                  ...r,
+                  questions: r.questions.map((q) =>
+                    q.id === question.id ? { ...q, options: e.target.value.split("\n") } : q,
+                  ),
+                }))
+              }
+              className={`${field} mt-1 text-sm`}
+            />
             <p className="mt-1 text-sm text-muted">
               {question.priority === 1 && (
                 <>

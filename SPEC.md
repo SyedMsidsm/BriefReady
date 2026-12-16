@@ -249,6 +249,8 @@ Within a priority level, Missing comes before Unclear.
 
 Question text comes from **templates** for each decision, so it is reliable and costs no AI tokens. Unclear items add the vague term to the question, for example: *"You said 'modern'. Can you share 2–3 sites you like?"*. The UI shows the top 7 questions, with a "Show all" option.
 
+Every question has 2 to 4 answer choices from fixed lists (by decision, with their own for design jobs, or by vague-word group), editable one per line. The copied message has a one-line opening, numbered questions, lettered choices with "Other" last, and a reply example; a tick box leaves the choices out. "Not decided yet" and "Please suggest a price" leave a point open.
+
 ---
 
 ## 9. AI providers and model choice: measured, not assumed

@@ -191,7 +191,8 @@ describe("the AI can't add numbers, dates or durations", () => {
 
   test("the made-up detail reaches neither the brief nor the questions", () => {
     const report = assemble("general", [check("We need it soon.", "Deadline: 2 weeks")], []);
-    expect(JSON.stringify([report.brief, report.questions])).not.toContain("2 weeks");
+    // Question texts only: "Within 2 weeks" is one of our fixed answer choices.
+    expect(JSON.stringify([report.brief, report.questions.map((q) => q.text)])).not.toContain("2 weeks");
   });
 });
 

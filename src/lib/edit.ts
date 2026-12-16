@@ -25,7 +25,7 @@ function withItems(report: Report, items: Item[], vague: VagueHit[], type = repo
     ...newLines.filter((d) => !oldLines.has(d.text)),
   ];
 
-  // Questions: the user's wording, order and deletions are kept.
+  // Questions: the user's wording, choices, order and deletions are kept.
   const before = new Map(buildQuestions(report.items, vague, report.projectType).map((q) => [q.id, q]));
   const after = buildQuestions(items, vague, type);
   const byId = new Map(after.map((q) => [q.id, q]));
@@ -34,7 +34,11 @@ function withItems(report: Report, items: Item[], vague: VagueHit[], type = repo
     if (!old) return [mine];
     const fresh = byId.get(mine.id);
     if (!fresh) return [];
-    return [mine.text === old.text ? fresh : { ...fresh, text: mine.text }];
+    // A result saved before choices existed has none, so it takes the new ones.
+    const ownChoices = mine.options && mine.options.join("\n") !== old.options?.join("\n");
+    return [
+      { ...fresh, text: mine.text === old.text ? fresh.text : mine.text, options: ownChoices ? mine.options : fresh.options },
+    ];
   });
   for (const added of after.filter((q) => !before.has(q.id))) {
     const at = questions.findIndex((q) => q.priority > added.priority);

@@ -105,9 +105,7 @@ describe("questions", () => {
   });
 
   test("copies as a numbered list", () => {
-    expect(questionsText(questions.slice(0, 2)).split("\n")[1]).toBe(
-      "2. How many rounds of changes should be included?",
-    );
+    expect(questionsText(questions.slice(0, 2))).toContain("\n\n2. How many rounds of changes should be included?\n");
   });
 });
 
