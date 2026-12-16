@@ -12,3 +12,6 @@ export function isLikelyEnglish(request: string) {
   const other = text.match(OTHER)?.length ?? 0;
   return other < 3 || other <= (text.match(ENGLISH)?.length ?? 0);
 }
+
+/** Symbols and numbers alone are not a request: at least three words. */
+export const isRequest = (text: string) => (text.match(/\p{L}{2,}/gu)?.length ?? 0) >= 3;

@@ -160,3 +160,104 @@ test("a request that contradicts itself is flagged, and the answer settles it", 
   await page.getByRole("button", { name: "Read reply" }).click();
   await expect(chip).toHaveCount(0);
 });
+
+const start = (page: Page) => page.getByRole("heading", { name: "Know what your client actually asked for." });
+const box = (page: Page) => page.getByLabel("Client request");
+
+test("refresh, Back, New request and the same request again", async ({ page }) => {
+  let asked = 0;
+  page.on("request", (r) => {
+    if (r.url().includes("/api/analyze")) asked++;
+  });
+  await page.goto("/");
+  await box(page).fill("Half typed request from priya@example.com");
+  await page.reload();
+  await expect(box(page)).toHaveValue("Half typed request from [email]");
+
+  await page.getByRole("button", { name: "Bakery website" }).click();
+  await expect(page.getByRole("tablist")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("tab", { name: "Brief" }).click();
+  await page.getByLabel("Budget", { exact: true }).fill("Typed by me");
+
+  await page.reload();
+  await page.getByRole("tab", { name: "Brief" }).click();
+  await expect(page.getByLabel("Budget", { exact: true })).toHaveValue("Typed by me");
+
+  await page.goBack();
+  await expect(start(page)).toBeVisible();
+  await expect(box(page)).toHaveValue(/small bakery/);
+  await page.goForward();
+  await expect(page.getByRole("tablist")).toBeVisible();
+
+  await page.getByRole("button", { name: "New request" }).click();
+  await expect(box(page)).toHaveValue("");
+
+  // The same request again opens what was saved, without asking the AI twice.
+  await page.getByRole("button", { name: "Bakery website" }).click();
+  await page.getByRole("tab", { name: "Brief" }).click();
+  await expect(page.getByLabel("Budget", { exact: true })).toHaveValue("Typed by me");
+  expect(asked).toBe(1);
+});
+
+test("bad input, a damaged save and clearing drafts", async ({ page }) => {
+  await page.goto("/");
+  await box(page).fill("?!?!?!?!?!?!?!?!?!?!?!?!?!");
+  await expect(page.getByText("doesn't look like a project request")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Check request" })).toBeDisabled();
+
+  // A file dropped beside the box is refused by the page, not opened by the browser.
+  const prevented = await page.evaluate(() => {
+    const data = new DataTransfer();
+    data.items.add(new File(["x"], "x.txt"));
+    return !document.querySelector("h1")!.dispatchEvent(
+      new DragEvent("drop", { dataTransfer: data, bubbles: true, cancelable: true }),
+    );
+  });
+  expect(prevented).toBe(true);
+
+  await page.evaluate(() => {
+    const report = { items: [null], meta: null };
+    localStorage.setItem("briefready.drafts", JSON.stringify([{ id: "1", sent: { text: "x" }, report }, 7]));
+  });
+  await page.reload();
+  await page.getByRole("button", { name: /Recent/ }).click();
+  await expect(page.getByText("Nothing saved yet.")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Logo refresh" }).click();
+  await expect(page.getByRole("tablist")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: /Recent/ }).click();
+  await page.getByRole("button", { name: "Clear all drafts" }).click();
+  await expect(page.getByText("All drafts cleared.")).toBeVisible();
+  await expectAccessible(page);
+  await page.locator("#recent-drafts").getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("button", { name: /^Our café/ })).toBeVisible();
+});
+
+test("a slow AI says it is still working, and Retry keeps what was typed", async ({ page }) => {
+  await page.clock.install();
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/turnstile/**", (route) => route.abort());
+  await page.route("**/api/analyze", async (route) => {
+    await held;
+    await route.abort();
+  });
+  await page.goto("/");
+  await box(page).fill("We need a website for our bakery with a booking form.");
+  await page.getByRole("button", { name: "Check request" }).click();
+  await expect(page.getByText("Rule check done.", { exact: true })).toBeVisible();
+  await page.clock.fastForward(11_000);
+  await expect(page.getByText("Still working.")).toBeVisible();
+  answer();
+  await page.clock.fastForward(30_000);
+
+  await expect(page.getByRole("tablist")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("tab", { name: "Brief" }).click();
+  await page.getByLabel("Budget", { exact: true }).fill("Typed by me");
+  await page.getByRole("button", { name: "Retry" }).click();
+  await page.clock.fastForward(30_000);
+  await expect(page.getByRole("tablist")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("tab", { name: "Brief" }).click();
+  await expect(page.getByLabel("Budget", { exact: true })).toHaveValue("Typed by me");
+});

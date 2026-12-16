@@ -54,6 +54,7 @@ function shorten(data: { items?: unknown; answers?: unknown }) {
   const list = data?.items ?? data?.answers;
   for (const item of Array.isArray(list) ? list : []) {
     if (typeof item?.summary === "string") item.summary = item.summary.slice(0, 140);
+    if (typeof item?.reason === "string" && item.reason.length > 100) item.reason = `${item.reason.slice(0, 99).trimEnd()}…`;
     if (typeof item?.quote === "string" && item.quote.length > 300)
       item.quote = item.quote.slice(0, 301).replace(/\s+\S*$/, "").slice(0, 300);
   }

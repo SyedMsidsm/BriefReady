@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { clearDrafts, deleteDraft, loadDrafts, type Draft } from "../lib/drafts";
+import { clearDrafts, deleteDraft, loadDrafts, restoreDrafts, type Draft } from "../lib/drafts";
 import { secondary } from "./styles";
 
 const PANEL = "recent-drafts";
 
 export function Recent({ onOpen }: { onOpen: (draft: Draft) => void }) {
   const [drafts, setDrafts] = useState<Draft[]>([]);
+  const [cleared, setCleared] = useState<Draft[]>([]); // until the list is closed
 
   return (
     <>
@@ -19,12 +20,30 @@ export function Recent({ onOpen }: { onOpen: (draft: Draft) => void }) {
         id={PANEL}
         popover="auto"
         onToggle={(e) => {
-          if (e.newState === "open") setDrafts(loadDrafts());
+          if (e.newState !== "open") return;
+          setDrafts(loadDrafts());
+          setCleared([]);
         }}
         className="inset-auto top-14 right-4 max-h-[70vh] w-[min(360px,calc(100vw-32px))] overflow-auto rounded-control border border-line bg-surface p-3 text-ink"
       >
         <h2 className="font-bold">Recent requests</h2>
         <p className="text-sm text-muted">Saved only in this browser.</p>
+        {cleared.length > 0 && (
+          <p role="status" className="mt-2 text-sm">
+            All drafts cleared.{" "}
+            <button
+              type="button"
+              onClick={() => {
+                restoreDrafts(cleared);
+                setDrafts(loadDrafts());
+                setCleared([]);
+              }}
+              className="cursor-pointer font-semibold underline"
+            >
+              Undo
+            </button>
+          </p>
+        )}
         {drafts.length === 0 ? (
           <p className="mt-2 text-muted">Nothing saved yet.</p>
         ) : (
@@ -62,7 +81,7 @@ export function Recent({ onOpen }: { onOpen: (draft: Draft) => void }) {
             <button
               type="button"
               onClick={() => {
-                clearDrafts();
+                setCleared(clearDrafts());
                 setDrafts([]);
               }}
               className="mt-2 cursor-pointer text-sm text-missing underline"

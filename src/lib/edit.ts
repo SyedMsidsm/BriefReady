@@ -50,7 +50,9 @@ export function withItems(report: Report, items: Item[], vague: VagueHit[], type
 
 export function changeType(report: Report, projectType: ProjectType, vague: VagueHit[]): Report {
   const found = report.items.filter((item) => item.origin !== "checklist");
-  const items = addMissing(projectType, found, report.meta.aiUsed);
+  const items = addMissing(projectType, found, report.meta.aiUsed).filter(
+    (item) => item.origin !== "checklist" || !report.removed?.includes(item.decision),
+  );
   return withItems(report, items, vague, projectType);
 }
 
@@ -68,9 +70,49 @@ export function removeItem(report: Report, id: string, vague: VagueHit[]): Repor
   if (!gone) return report;
   let items = report.items.filter((item) => item !== gone);
   const { decision } = gone;
+  if (!gone.quote) report = { ...report, removed: [...(report.removed ?? []), decision] };
   if (gone.quote && CHECKLISTS[report.projectType].includes(decision) && !items.some((i) => i.decision === decision)) {
     const missing = addMissing(report.projectType, [], true).find((i) => i.decision === decision)!;
     items = [...items, missing];
   }
   return withItems(report, items, vague);
+}
+
+/** Undoes one removal. Everything changed since stays. */
+export function restoreItem(report: Report, before: Report, id: string, vague: VagueHit[]): Report {
+  const at = before.items.findIndex((item) => item.id === id);
+  if (at === -1 || report.items.some((item) => item.id === id)) return report;
+  const gone = before.items[at];
+  // The stand-in Missing line that took its place goes again.
+  const items = report.items.filter((i) => i.quote || i.decision !== gone.decision);
+  items.splice(at, 0, gone);
+  const removed = report.removed?.filter((decision) => decision !== gone.decision);
+  return withItems({ ...report, removed }, items, vague);
+}
+
+/** A new check of the same request (Retry) keeps what the user typed and what the client answered. */
+export function keepEdits(old: Report, fresh: Report, vague: VagueHit[]): Report {
+  const replied = old.items.filter((item) => item.origin === "reply");
+  const decisions = new Set(replied.map((item) => item.decision));
+  const next = replied.length
+    ? withItems(fresh, [...fresh.items.filter((i) => !decisions.has(i.decision)), ...replied], vague)
+    : fresh;
+
+  const brief = { ...next.brief };
+  const made = buildBrief(old.items);
+  for (const key of Object.keys({ ...made, ...old.brief }) as DecisionKey[]) {
+    if ((old.brief[key] ?? "") !== (made[key] ?? "")) brief[key] = old.brief[key];
+  }
+  const written = new Set(buildDeliverables(old.items, old.projectType).map((d) => d.text));
+  const mine = old.deliverables.filter((d) => d.done || !written.has(d.text));
+  const have = new Set(mine.map((d) => d.text));
+  return {
+    ...next,
+    brief,
+    deliverables: [...next.deliverables.filter((d) => !have.has(d.text)), ...mine],
+    assumptions: old.assumptions,
+    sentList: old.sentList,
+    reply: old.reply,
+    repliesRead: old.repliesRead,
+  };
 }

@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { assemble } from "../lib/assemble";
 import { botToken, BOX_WAITING } from "../lib/bot-token";
-import { saveDraft, type Draft } from "../lib/drafts";
+import { loadDrafts, saveDraft, type Draft } from "../lib/drafts";
+import { keepEdits } from "../lib/edit";
 import { EXAMPLES } from "../lib/examples";
-import { isLikelyEnglish } from "../lib/language";
+import { isLikelyEnglish, isRequest } from "../lib/language";
 import { mask } from "../lib/mask";
 import { LABELS } from "../lib/names";
 import type { Analysis, Report, Sent } from "../lib/schema";
@@ -18,6 +19,8 @@ import { primary, secondary } from "./styles";
 
 const MIN = 20;
 const MAX_TYPED = 6000;
+const AI_WAIT_MS = 65_000; // the server gives up well before this
+const TYPED = "briefready.input"; // this tab only: what is in the box survives a refresh
 
 const MEANINGS = { confirmed: "stated clearly", unclear: "mentioned, but vague", missing: "not mentioned" };
 
@@ -29,6 +32,7 @@ function problemWith(text: string, max: number) {
   const longest = Math.max(text.length, sent);
   if (longest > max)
     return `This is ${longest.toLocaleString("en")} characters; the limit is ${max.toLocaleString("en")}. Paste the part that describes the project.`;
+  if (!isRequest(text)) return "This doesn't look like a project request. Paste the message your client sent.";
   if (!isLikelyEnglish(text)) return "BriefReady checks English requests only for now.";
   return "";
 }
@@ -54,18 +58,41 @@ export function Checker() {
       saveDraft({ id: draftId, savedAt: new Date().toISOString(), sent, report });
   }, [draftId, sent, report]);
 
-  async function check(raw: string, limit: number, id: string = crypto.randomUUID()) {
+  /** Keeps the box's text through a refresh, with contact details masked. */
+  function type(value: string) {
+    setInput(value);
+    try {
+      sessionStorage.setItem(TYPED, mask(value).text);
+    } catch {
+      // Storage is blocked. Typing still works.
+    }
+  }
+
+  /** A result is its own step in history, so Back goes to the start screen. */
+  function remember(id: string) {
+    if (history.state?.draft) history.replaceState({ draft: id }, "");
+    else history.pushState({ draft: id }, "");
+  }
+
+  /** `previous` is the result being retried: what the user added to it is kept. */
+  async function check(raw: string, limit: number, previous?: Report) {
     const trimmed = raw.trim();
     if (!trimmed || problemWith(trimmed, limit)) return;
-    const mine = ++latest.current;
     // Contact details are hidden here, before anything leaves the browser.
-    const { text, masked } = mask(trimmed);
+    const { text, masked } = previous && sent ? sent : mask(trimmed);
     const vague = detectVague(text);
+    // The same request again shows what was saved, edits and all.
+    const saved = !previous && loadDrafts().find((d) => d.sent.text === text && d.report.meta.aiUsed);
+    if (saved) return reopen({ ...saved, sent: { text, masked, vague } });
+    const mine = ++latest.current;
+    const id = previous ? draftId : crypto.randomUUID();
+    remember(id);
     setDraftId(id);
     setSent({ text, masked, vague });
     setReport(null);
     setBoxWaiting(false);
     let answer: Analysis | undefined;
+    let notice: string | undefined;
     try {
       // The examples are answered from a saved copy, so they need no bot check.
       const token = EXAMPLES.some((e) => e.text === trimmed)
@@ -76,13 +103,15 @@ export function Checker() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text, token }),
+        signal: AbortSignal.timeout(AI_WAIT_MS),
       });
       if (response.ok) answer = await response.json();
-    } catch {
+    } catch (error) {
       // Falls back to the rule check below.
+      if ((error as Error).name === "TimeoutError") notice = "The AI took too long to answer.";
     }
     if (mine !== latest.current) return;
-    setReport(
+    const fresh: Report =
       answer
         ? // Only what the screen needs, so the saved draft stays small.
           {
@@ -97,26 +126,78 @@ export function Checker() {
               notice: answer.meta.notice,
             },
           }
-        : { projectType: "general", ...assemble("general", null, vague, text), meta: { aiUsed: false, quotesChecked: 0 } },
-    );
+        : {
+            projectType: "general",
+            ...assemble("general", null, vague, text),
+            meta: { aiUsed: false, quotesChecked: 0, notice },
+          };
+    setReport(previous ? keepEdits(previous, fresh, vague) : fresh);
   }
 
-  function startAgain() {
+  function showStart() {
     latest.current++;
     setSent(null);
     setReturned(true);
   }
 
+  /** "New request": an empty box. Back keeps the text; this does not. */
+  function startAgain() {
+    showStart();
+    setFile(null);
+    type("");
+    if (history.state?.draft) history.back();
+  }
+
   function reopen(draft: Draft) {
     latest.current++;
+    remember(draft.id);
     setDraftId(draft.id);
-    setInput(draft.sent.text);
+    type(draft.sent.text);
     // Only a file can be longer than the typed limit, so it keeps the file limit.
     setFile(draft.sent.text.length > MAX_TYPED ? { name: "Saved request", kind: "Text" } : null);
     opened.current = draft.report;
     setSent(draft.sent);
     setReport(draft.report);
   }
+
+  // On load, and on Back or Forward: show what this step of history holds.
+  const restore = useRef(() => {});
+  useEffect(() => {
+    restore.current = () => {
+      const draft = history.state?.draft && loadDrafts().find((d) => d.id === history.state.draft);
+      if (draft) reopen(draft);
+      else if (sent) showStart();
+    };
+  });
+  useEffect(() => {
+    // After mounting, so the server's page and the browser's first paint match.
+    queueMicrotask(() => {
+      try {
+        const typed = sessionStorage.getItem(TYPED) ?? "";
+        if (typed) {
+          setInput(typed);
+          // Only a file can be longer than the typed limit.
+          if (typed.length > MAX_TYPED) setFile({ name: "Restored text", kind: "Text" });
+        }
+      } catch {
+        // Storage is blocked.
+      }
+      restore.current();
+    });
+    const onPop = () => restore.current();
+    // A file dropped beside the box would otherwise replace the page with the file.
+    const keep = (e: DragEvent) => {
+      if (e.dataTransfer?.types.includes("Files")) e.preventDefault();
+    };
+    window.addEventListener("popstate", onPop);
+    window.addEventListener("dragover", keep);
+    window.addEventListener("drop", keep);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      window.removeEventListener("dragover", keep);
+      window.removeEventListener("drop", keep);
+    };
+  }, []);
 
   return (
     <>
@@ -147,7 +228,7 @@ export function Checker() {
           report={report}
           boxWaiting={boxWaiting}
           onEdit={(change) => setReport((current) => current && change(current))}
-          onRetry={() => check(input, MAX_FILE_CHARS, draftId)}
+          onRetry={() => report && check(sent.text, MAX_FILE_CHARS, report)}
           onExamples={startAgain}
         />
       ) : (
@@ -171,10 +252,10 @@ export function Checker() {
             value={input}
             file={file}
             autoFocus={returned}
-            onChange={setInput}
+            onChange={type}
             onFile={(loaded, text) => {
               setFile(loaded);
-              setInput(text);
+              type(text);
             }}
             onSubmit={() => check(input, max)}
           />
@@ -203,7 +284,7 @@ export function Checker() {
                   type="button"
                   onClick={() => {
                     setFile(null);
-                    setInput(example.text);
+                    type(example.text);
                     check(example.text, MAX_TYPED);
                   }}
                   className={`${secondary} py-1 text-sm`}

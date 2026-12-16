@@ -135,5 +135,6 @@ export type Report = Pick<Analysis, "projectType" | "items" | "brief" | "deliver
   sentList?: Question[]; // the questions as last copied, which answer codes refer to
   reply?: string; // what the client wrote back, contact details masked
   repliesRead?: string[]; // replies already handled in full, so reading one again changes nothing
+  removed?: DecisionKey[]; // missing points the user took out, so they stay out
   meta: Pick<Analysis["meta"], "aiUsed" | "quotesChecked" | "notice">;
 };

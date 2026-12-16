@@ -170,16 +170,16 @@ as tests. Contradictions written by someone else: not done yet.
 
 ### 5. Holds up without you
 
-- [ ] Typed text and the current result survive a refresh; Back goes to the start screen.
-- [ ] Retry keeps typed fields. "New request" gives an empty box.
-- [ ] Same action twice: the same request shows the saved result; the same reply changes nothing.
-- [ ] A damaged saved result can't crash the page, and any crash shows a "start again" screen.
-- [ ] "Clear all drafts" can be undone.
-- [ ] Not a request, or only symbols: a clear message. A file dropped outside the box doesn't leave
+- [x] Typed text and the current result survive a refresh; Back goes to the start screen.
+- [x] Retry keeps typed fields. "New request" gives an empty box.
+- [x] Same action twice: the same request shows the saved result; the same reply changes nothing.
+- [x] A damaged saved result can't crash the page, and any crash shows a "start again" screen.
+- [x] "Clear all drafts" can be undone.
+- [x] Not a request, or only symbols: a clear message. A file dropped outside the box doesn't leave
       the app.
-- [ ] Empty states: empty box, empty reply, no saved results, no questions left.
-- [ ] Nothing hangs: "Still working" after 10 s, a clear message at the time limit.
-- [ ] Removed points stay removed when the type changes; Undo restores only that point. A long AI
+- [x] Empty states: empty box, empty reply, no saved results, no questions left.
+- [x] Nothing hangs: "Still working" after 10 s, a clear message at the time limit.
+- [x] Removed points stay removed when the type changes; Undo restores only that point. A long AI
       reason is trimmed.
 
 ### 6. No walkthrough needed

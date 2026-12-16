@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { BOX_WAITING } from "../lib/bot-token";
-import { changeType, relabel, removeItem } from "../lib/edit";
+import { changeType, relabel, removeItem, restoreItem } from "../lib/edit";
 import { asSent } from "../lib/reply";
 import { bothText, briefText, questionsText } from "../lib/export";
 import { segments } from "../lib/highlight";
@@ -100,6 +100,7 @@ export function Review({
           />
         ) : (
           <>
+            <StillWorking />
             <p className="text-sm text-muted">
               <strong className="text-ink">Rule check done.</strong>{" "}
               {sent.vague.length === 1 ? "1 vague word" : `${sent.vague.length} vague words`} found · {boxWaiting ? "Waiting for the bot check." : "Asking the AI…"}
@@ -118,6 +119,20 @@ export function Review({
         )}
       </div>
     </main>
+  );
+}
+
+/** Shown while the AI works: after 10 seconds, say that it still is. */
+function StillWorking() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 10_000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <p role="status" className="text-sm text-muted">
+      {slow && "Still working. This can take up to a minute."}
+    </p>
   );
 }
 
@@ -291,7 +306,7 @@ function Results({
     flushSync(() => onEdit((r) => removeItem(r, id, vague)));
     document.getElementById("tab-review")?.focus();
     notify("Point removed", () => {
-      onEdit(() => before);
+      onEdit((r) => restoreItem(r, before, id, vague));
       setToast(null);
     });
   }
@@ -349,6 +364,13 @@ function Results({
           </button>
         )}
       </div>
+
+      {meta.aiUsed && items.every((item) => !item.quote) && (
+        <p className="mt-3 rounded-control bg-unclear-bg p-3 text-unclear">
+          Nothing in this text was recognised as part of a project request. Check that you pasted your client&apos;s
+          message.
+        </p>
+      )}
 
       {meta.quotesChecked > 0 &&
         (rejected.length === 0 ? (
