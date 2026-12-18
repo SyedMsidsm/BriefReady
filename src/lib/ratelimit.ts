@@ -7,7 +7,7 @@ const PER_PERSON_PER_HOUR = 40;
 // So one person can't use up everyone's requests for the day.
 const PER_PERSON_PER_DAY = 100;
 // The bot check can't pass in every browser, so those still get a few.
-const UNVERIFIED_PER_DAY = 5;
+const UNVERIFIED_PER_DAY = 250; // TEMPORARY for testing on 19 Dec: back to 30 afterwards
 const PER_DAY_DEFAULT = 300;
 
 /**
