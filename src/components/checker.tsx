@@ -248,37 +248,10 @@ export function Checker() {
             ))}
           </ul>
 
-          <PasteBox
-            value={input}
-            file={file}
-            autoFocus={returned}
-            onChange={type}
-            onFile={(loaded, text) => {
-              setFile(loaded);
-              type(text);
-            }}
-            onSubmit={() => check(input, max)}
-          />
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <button type="button" onClick={() => check(input, max)} disabled={!length || !!problem} className={primary}>
-              Check request
-            </button>
-            <span className="text-sm text-muted">
-              {length.toLocaleString("en")} / {max.toLocaleString("en")} · Ctrl+Enter
-            </span>
-          </div>
-          <p id="request-problem" aria-live="polite" className="mt-2 text-unclear">
-            {problem}
-          </p>
-          <p id="request-help" className="mt-2 text-sm text-muted">
-            Emails, phone numbers and links are masked before anything leaves your browser. Names are not
-            detected, so remove them if needed. English only for now.
-          </p>
-
-          <div className="mt-6 border-t border-line pt-4">
+          <div className="mb-6 border-b border-line pb-4">
             <p className="mb-2 text-sm text-muted">
-              No request handy? Try one. <b className="text-ink">Yoga studio</b> shows everything in a minute: it
-              contradicts itself, and has a sample client reply.
+              Try an example first, or paste your own below. <b className="text-ink">Yoga studio</b> shows everything in a
+              minute: it contradicts itself, and has a sample client reply.
             </p>
             <div className="flex flex-wrap gap-2">
               {EXAMPLES.map((example, index) => (
@@ -297,6 +270,35 @@ export function Checker() {
               ))}
             </div>
           </div>
+
+          <PasteBox
+            value={input}
+            file={file}
+            autoFocus={returned}
+            onChange={type}
+            onFile={(loaded, text) => {
+              setFile(loaded);
+              type(text);
+            }}
+            onSubmit={() => check(input, max)}
+          />
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <button type="button" onClick={() => check(input, max)} disabled={!length || !!problem} className={primary}>
+              Check request
+            </button>
+            <span className="text-sm text-muted">
+              {length.toLocaleString("en")} / {max.toLocaleString("en")}
+              <span className="hidden [@media(hover:hover)]:inline"> · Ctrl+Enter</span>
+            </span>
+          </div>
+          <p id="request-problem" aria-live="polite" className="mt-2 text-unclear">
+            {problem}
+          </p>
+          <p id="request-help" className="mt-2 text-sm text-muted">
+            At least 20 characters. Emails, phone numbers and links are masked before anything leaves your browser.
+            Names are not detected, so remove them if needed. English only for now.
+          </p>
+
         </main>
       )}
     </>

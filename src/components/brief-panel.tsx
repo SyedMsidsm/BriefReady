@@ -1,6 +1,7 @@
 "use client";
 
-import { briefDecisions } from "../lib/export";
+import { buildBrief } from "../lib/brief";
+import { briefDecisions, NOT_CONFIRMED } from "../lib/export";
 import { decisionName } from "../lib/names";
 import type { Report } from "../lib/schema";
 import { field, secondary } from "./styles";
@@ -9,6 +10,7 @@ export type Edit = (change: (report: Report) => Report) => void;
 
 export function BriefPanel({ report, onEdit }: { report: Report; onEdit: Edit }) {
   const { projectType, brief, deliverables, assumptions = [] } = report;
+  const confirmed = buildBrief(report.items);
   const setAssumptions = (change: (list: string[]) => string[]) =>
     onEdit((r) => ({ ...r, assumptions: change(r.assumptions ?? []) }));
 
@@ -29,14 +31,19 @@ export function BriefPanel({ report, onEdit }: { report: Report; onEdit: Edit })
             <label htmlFor={`brief-${decision}`} className="py-1.5 font-semibold">
               {decisionName(decision, projectType)}
             </label>
-            <textarea
-              id={`brief-${decision}`}
-              rows={1}
-              value={brief[decision] ?? ""}
-              placeholder="To be confirmed"
-              onChange={(e) => onEdit((r) => ({ ...r, brief: { ...r.brief, [decision]: e.target.value } }))}
-              className={`${field} font-serif`}
-            />
+            <div>
+              <textarea
+                id={`brief-${decision}`}
+                rows={1}
+                value={brief[decision] ?? ""}
+                placeholder="To be confirmed"
+                onChange={(e) => onEdit((r) => ({ ...r, brief: { ...r.brief, [decision]: e.target.value } }))}
+                className={`${field} font-serif`}
+              />
+              {brief[decision]?.trim() && !confirmed[decision] && (
+                <p className="mt-1 text-sm text-muted">Added by you. Copied as {NOT_CONFIRMED}.</p>
+              )}
+            </div>
           </div>
         ))}
       </div>

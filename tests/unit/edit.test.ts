@@ -79,3 +79,15 @@ test("assumptions are copied apart from the brief", () => {
   expect(text).toContain("ASSUMPTIONS (NOT CONFIRMED BY THE CLIENT)\n- Client supplies photos");
   expect(briefText(report())).not.toContain("ASSUMPTIONS");
 });
+
+test("a price the user typed for a point the client hasn't confirmed is not copied as agreed", () => {
+  const start = report();
+  const typed = { ...start, brief: { ...start.brief, budget: "Fee now agreed at $875" } };
+  // Still confirmed: the user's rewording of the client's own point is plain.
+  expect(briefText(typed)).toContain("Budget: Fee now agreed at $875\n");
+  const unclear = relabel(typed, "a", "unclear", []);
+  const text = briefText(unclear);
+  expect(text).toContain("Budget: Fee now agreed at $875 (added by you, not confirmed by the client)");
+  expect(briefText(unclear, true)).toContain("**Budget:** Fee now agreed at $875 (added by you, not confirmed by the client)");
+  expect(briefText(removeItem(typed, "a", []))).toContain("not confirmed by the client)");
+});

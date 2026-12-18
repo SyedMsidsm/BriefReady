@@ -150,6 +150,9 @@ test("a request that contradicts itself is flagged, and the answer settles it", 
 
   const chip = page.getByRole("button", { name: "1 contradiction" });
   await expect(chip).toBeVisible({ timeout: 30_000 });
+  // The AI didn't look, so what isn't in the text is "Not checked", never "Missing".
+  await expect(page.getByText("Not checked").first()).toBeVisible();
+  await expect(page.getByText("– Missing")).toHaveCount(0);
   await chip.click();
   await expect(page.getByText("but also")).toBeVisible();
   expect(await noSidewaysScroll(page)).toBe(true);

@@ -35,7 +35,7 @@ const CHOICES: Record<DecisionKey, string[]> = {
   content_owner: ["I will send it, it is ready", "I will send it later", "You write and source it", "Not decided yet"],
   deadline: ["Within 2 weeks", "Within 1 month", "No fixed date", "Not decided yet"],
   budget: ["Under $500", "$500 to $2,000", "Over $2,000", "Please suggest a price"],
-  revisions: ["1 round", "2 rounds", "Unlimited until I approve", "Not decided yet"],
+  revisions: ["1 round", "2 rounds", "3 rounds", "Not decided yet"],
   definition_of_done: ["It is live and I can use it", "Everything agreed works and I approve it", "Not decided yet"],
   platforms: ["iPhone and Android", "Web only", "iPhone, Android and web", "Not decided yet"],
   hosting_setup: ["I already have them", "I have some of them", "Please set them up for me", "Not decided yet"],

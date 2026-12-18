@@ -10,10 +10,12 @@ const tool =
 /** `shown` is the start of the report's question list, so positions match. */
 export function QuestionsPanel({
   shown,
+  unchecked,
   onEdit,
   onDelete,
 }: {
   shown: Question[];
+  unchecked: boolean;
   onEdit: Edit;
   onDelete: (index: number) => void;
 }) {
@@ -65,7 +67,7 @@ export function QuestionsPanel({
                   <span className="font-semibold text-missing">High priority</span> ·{" "}
                 </>
               )}
-              {question.reason}
+              {unchecked ? question.reason.replace(/: missing$/, ": not checked") : question.reason}
             </p>
           </div>
           <div className="flex flex-col gap-1 sm:flex-row">

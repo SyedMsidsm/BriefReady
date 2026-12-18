@@ -21,8 +21,11 @@ const BADGES: Record<Label, { icon: string; name: string; style: string }> = {
   missing: { icon: "–", name: "Missing", style: "bg-missing-bg text-missing" },
 };
 
-export function Badge({ label, count }: { label: Label; count?: number }) {
-  const { icon, name, style } = BADGES[label];
+const UNCHECKED = { icon: "·", name: "Not checked", style: "bg-line text-muted" };
+
+/** `unchecked`: the AI didn't look, so a point that isn't in the text is not "Missing", just not checked. */
+export function Badge({ label, count, unchecked }: { label: Label; count?: number; unchecked?: boolean }) {
+  const { icon, name, style } = unchecked ? UNCHECKED : BADGES[label];
   return (
     <span className={`inline-block rounded-badge px-2 py-px text-sm font-semibold whitespace-nowrap ${style}`}>
       {icon} {count === undefined ? name : `${count} ${name}`}
@@ -435,7 +438,7 @@ function Results({
               className="grid items-start gap-x-4 gap-y-1 border-b border-line py-3.5 sm:grid-cols-[104px_1fr]"
             >
               <span>
-                <Badge label={item.label} />
+                <Badge label={item.label} unchecked={!meta.aiUsed && item.origin === "checklist"} />
               </span>
               <div>
                 <h3 className="font-semibold">{decisionName(item.decision, projectType)}</h3>
@@ -517,7 +520,7 @@ function Results({
             Copy with answer choices (“Other” is added to each list)
           </label>
         )}
-        <QuestionsPanel shown={shown} onEdit={onEdit} onDelete={deleteQuestion} />
+        <QuestionsPanel shown={shown} unchecked={!meta.aiUsed} onEdit={onEdit} onDelete={deleteQuestion} />
         {questions.length > TOP_QUESTIONS && (
           <button
             type="button"

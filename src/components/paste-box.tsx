@@ -96,7 +96,7 @@ export function PasteBox({
         <button type="button" onClick={() => picker.current?.click()} className="cursor-pointer text-ink underline">
           upload a file
         </button>{" "}
-        (PDF, Word, text) · up to 5 MB
+        (PDF, DOCX or text) · up to 5 MB
       </p>
       <input
         ref={picker}

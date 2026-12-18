@@ -1,4 +1,5 @@
 // Plain text and Markdown for copying.
+import { buildBrief } from "./brief";
 import { CHECKLISTS } from "./checklist";
 import { decisionName, PROJECT_NAMES } from "./names";
 import type { Analysis, DecisionKey, ProjectType, Question, Report } from "./schema";
@@ -33,10 +34,15 @@ export function questionsText(questions: Question[], { choices = true, markdown 
     .join("\n\n");
 }
 
-export function briefText({ projectType, brief, deliverables, assumptions = [] }: Report, markdown = false) {
+export const NOT_CONFIRMED = "(added by you, not confirmed by the client)";
+
+export function briefText({ projectType, brief, items, deliverables, assumptions = [] }: Report, markdown = false) {
+  const confirmed = buildBrief(items);
   const fields = briefDecisions(projectType, brief).map((decision) => {
     const name = decisionName(decision, projectType);
-    const value = brief[decision]?.trim() || "To be confirmed";
+    const typed = brief[decision]?.trim();
+    // Something the user wrote, for a point the client has not confirmed, is not shown as agreed.
+    const value = typed ? (confirmed[decision] ? typed : `${typed} ${NOT_CONFIRMED}`) : "To be confirmed";
     return markdown ? `- **${name}:** ${value}` : `${name}: ${value}`;
   });
   const list = deliverables

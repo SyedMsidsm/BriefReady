@@ -135,7 +135,7 @@ The backups come from two other model families. Details:
 
 ## Tests
 
-- 382 unit tests cover the quote checker, masking, labelling rules, file reading, the usage limits,
+- 383 unit tests cover the quote checker, masking, labelling rules, file reading, the usage limits,
   the bot check and the server route. GitHub runs them, lint and the build on every push.
 - Browser tests run the whole flow on the live site at desktop and phone width, with an
   [axe](https://github.com/dequelabs/axe-core) scan on each screen: no WCAG A or AA violations. It
@@ -174,7 +174,7 @@ npm run test:e2e    # browser tests against the live site (needs Edge)
    *Done when:* on 3 fixture pairs (request and reply), every answered decision changes label, with a
    verified reply quote, and nothing unanswered changes.
 2. **Multiple-choice client questions.** Each question gets 2–4 sensible options plus "Other", for
-   example *Revisions: 1 round / 2 rounds / unlimited until approval / Other*. The user can copy them
+   example *Revisions: 1 round / 2 rounds / 3 rounds / Not decided yet / Other*. The user can copy them
    as a numbered list the client can answer in one line ("1b, 2a, 3c"), and paste that answer back in
    to fill in the brief.
    *Done when:* the top 7 questions all have options, and pasting "1b 2a" updates the matching items.
