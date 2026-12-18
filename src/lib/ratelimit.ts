@@ -3,11 +3,11 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
-export const PER_PERSON_PER_HOUR = 100; // TEMPORARY for testing on 19 Dec: back to 40 afterwards
+export const PER_PERSON_PER_HOUR = 40;
 // So one person can't use up everyone's requests for the day.
 const PER_PERSON_PER_DAY = 100;
 // The bot check can't pass in every browser, so those still get a few.
-export const UNVERIFIED_PER_DAY = 250; // TEMPORARY for testing on 19 Dec: back to 30 afterwards
+export const UNVERIFIED_PER_DAY = 30;
 const PER_DAY_DEFAULT = 300;
 
 /**
