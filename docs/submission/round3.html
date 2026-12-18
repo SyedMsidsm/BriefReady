@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BriefReady: Round 3 submission</title>
+<style>
+  /* The product's own tokens (docs/DESIGN.md): paper, ink and three label colours. */
+  :root {
+    --paper: #fafaf7; --ink: #1c1b19; --muted: #5f5c55; --line: #e4e2dc;
+    --confirmed: #1d6b44; --confirmed-bg: #e5f1e9;
+    --unclear: #8a5300; --unclear-bg: #faefd8;
+    --missing: #a12d27; --missing-bg: #fae6e3;
+  }
+  @page { size: A4; margin: 15mm 16mm 16mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 10pt/1.5 "Segoe UI", system-ui, sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  a { color: var(--ink); }
+  .page { break-before: page; }
+  h1 { font-size: 27pt; line-height: 1.15; letter-spacing: -0.02em; }
+  h2 { font-size: 16pt; letter-spacing: -0.01em; border-bottom: 2px solid var(--ink); padding-bottom: 4px; margin-bottom: 12px; }
+  h3 { font-size: 11pt; margin: 16px 0 6px; }
+  p { margin-bottom: 8px; }
+  ul, ol { padding-left: 18px; margin-bottom: 8px; }
+  li { margin-bottom: 3px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 8.5pt; }
+
+  table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 9pt; }
+  th, td { text-align: left; vertical-align: top; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); }
+  th { font-size: 8.5pt; color: var(--muted); border-bottom-color: var(--ink); }
+  tr { break-inside: avoid; }
+
+  .badge { display: inline-block; font-size: 8.5pt; font-weight: 700; border-radius: 4px; padding: 1px 7px; white-space: nowrap; }
+  .c { color: var(--confirmed); background: var(--confirmed-bg); }
+  .u { color: var(--unclear); background: var(--unclear-bg); }
+  .m { color: var(--missing); background: var(--missing-bg); }
+
+  /* Cover: a client's message, marked up the way the app does it. */
+  .brand { font-weight: 700; font-size: 12pt; }
+  .meta { display: flex; justify-content: space-between; margin-bottom: 28px; }
+  .request { font: 14pt/2.1 Georgia, serif; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 14px 18px; margin: 18px 0 8px; }
+  .sure { border-bottom: 2.5px solid var(--confirmed); }
+  .fuzzy { border-bottom: 2.5px dotted var(--unclear); }
+  .vague { border: 1.2px dashed var(--unclear); border-radius: 3px; padding: 0 3px; }
+  .verdicts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; font-size: 9pt; }
+  .verdicts div { border-top: 1px solid var(--line); padding-top: 6px; }
+  .links { border: 1px solid var(--ink); border-radius: 6px; padding: 9px 14px; margin-bottom: 16px; }
+  figure { break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid var(--line); border-radius: 6px; display: block; }
+  figcaption { font-size: 8.5pt; color: var(--muted); margin-top: 4px; }
+
+  .flow { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 10px; }
+  .side { border: 1px solid var(--line); background: var(--paper); border-radius: 6px; padding: 10px 12px; }
+  .side h3 { margin: 0 0 6px; }
+  .step { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; margin-top: 5px; font-size: 9pt; }
+  .step.key { border: 2px solid var(--ink); font-weight: 600; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 10px 0 14px; }
+  .stat { border: 1px solid var(--line); background: var(--paper); border-radius: 6px; padding: 8px 10px; }
+  .stat b { display: block; font-size: 19pt; line-height: 1.2; }
+  .stat span { font-size: 8.5pt; color: var(--muted); }
+
+  .improvement { border: 1px solid var(--line); border-radius: 6px; padding: 9px 12px; margin-bottom: 9px; break-inside: avoid; }
+  .improvement p { margin-bottom: 4px; }
+</style>
+</style>
+</head>
+<body>
+
+<section>
+  <div class="meta"><span class="brand">BriefReady</span><span class="muted">CodeEncoders India 2026 · Round 3 · Team Quanta · December 2026</span></div>
+  <h1>Know what your client actually asked for.</h1>
+  <p class="muted" style="font-size:11.5pt;margin-top:8px">Paste a client's request. BriefReady shows what they confirmed, what is still unclear and what they never mentioned, then writes the questions to send back. Paste the client's reply and the brief updates.</p>
+  <div class="request" style="margin-top:14px">I need a <span class="vague">simple</span> website with <span class="fuzzy">three - four pages</span>. <span class="sure">Our budget is $700</span> and <span class="sure">we need it live by 20 January</span>. My partner's notes say <span class="fuzzy">8 pages</span>, though.</div>
+  <div class="verdicts">
+    <div><span class="badge c">✓ Confirmed</span><br>Budget and deadline, with the client's exact words as proof.</div>
+    <div><span class="badge u">? Unclear</span><br>Pages: "three - four" and "8 pages" contradict each other.</div>
+    <div><span class="badge m">– Missing</span><br>Who supplies the text and images.</div>
+  </div>
+  <div class="links">
+    <b>Live app (no sign-in):</b> <a href="https://brief-ready-flax-kappa.vercel.app/">brief-ready-flax-kappa.vercel.app</a> (press "Yoga studio")<br>
+    <b>Code (MIT licence):</b> <a href="https://github.com/SyedMsidsm/BriefReady">github.com/SyedMsidsm/BriefReady</a>
+  </div>
+  <figure>
+    <img src="../screens/r3-2-contradiction.png" alt="The yoga example: the contradiction shown with both quotes">
+    <figcaption>The yoga example on the live app: both quotes, underlined in the request, and the point left Unclear.</figcaption>
+  </figure>
+</section>
+
+<section class="page">
+  <h2>The three improvements, as promised</h2>
+  <table>
+    <tr><th style="width:20%">Promise</th><th style="width:34%">Delivered</th><th style="width:18%">Where to click</th><th>Test that proves it</th></tr>
+    <tr><td>Update the brief from the client's reply, each change with a quote from the reply</td><td>Paste the reply. Answer codes are read by rules, ordinary words by the AI, and code checks that every quote is in the reply. The brief, the points and the open questions update, with a list of what changed. "I'll let you know" leaves a question open. The same reply twice changes nothing.</td><td>Yoga studio, "Try a sample reply", "Read reply"</td><td>free-reply.test.ts, reply.test.ts, browser test "a sample reply in ordinary words fills the brief"</td></tr>
+    <tr><td>Multiple-choice client questions, answered in one line</td><td>Every question has 2 to 4 editable choices. The copied message numbers the questions, letters the choices, adds "Other" and says how to reply. "1b 2a" fills exactly those two points, even after questions are reordered or deleted.</td><td>Questions tab, "Copy questions", paste "1b 2a" into the reply box</td><td>choices.test.ts, reply.test.ts, browser test "answer codes from the client fill the brief"</td></tr>
+    <tr><td>Contradiction detector showing both quotes</td><td>A request that says two things is flagged "1 contradiction". Both quotes are underlined, the point is Unclear and kept out of the brief, and the first question asks which is correct. Rules cover counts, budgets, deadlines and "only iOS" or "only Android".</td><td>Yoga studio ("three - four pages" and "8 pages")</td><td>conflicts.test.ts: 9 seeded contradictions found, 22 clean sentences quiet; browser test "a request that contradicts itself is flagged"</td></tr>
+  </table>
+  <p class="small muted">Done-when from the plan: 3 request and reply pairs change exactly the answered points; the top 7 questions all have choices; at least 5 seeded contradictions found and 5 clean requests quiet (we test 9 and 22).</p>
+
+  <h3>Also done in Round 3</h3>
+  <ul>
+    <li>A refresh, Back, "New request" and the same request twice all behave: the box and result survive a refresh, the same request reopens its saved result, Retry keeps what you typed, "Clear all drafts" has Undo.</li>
+    <li>With the AI down, points never checked say "Not checked" in grey, not "Missing". Codes, contradictions and the checklist still work.</li>
+    <li>A budget or deadline that is plainly in the text is never reported as missing.</li>
+    <li>A value you type for a point the client never confirmed is copied as "(added by you, not confirmed by the client)".</li>
+    <li>The results start on the first screen of a phone. Bad input, damaged saves, a wrong address and a slow AI each have a clear message.</li>
+  </ul>
+</section>
+
+<section class="page">
+  <h2>How it works</h2>
+  <p>The AI suggests a label, a short summary and a quote for each point. Code decides what you see: it finds every quote in the text (no quote, no Confirmed), lowers vague wording to Unclear, checks the request against itself for contradictions, adds every checklist decision nothing covers as Missing, then builds the brief from Confirmed points only. The first model is <code>gemma-4-26b-a4b-it</code>; if it fails, <code>glm-5.2</code> and then <code>qwen3.8-27b</code> are tried. If all three fail, the rules still run.</p>
+  <div class="flow">
+    <div class="side"><h3>In the browser</h3>
+      <div class="step">Paste, upload or choose an example</div>
+      <div class="step">Mask emails, phone numbers and links</div>
+      <div class="step">Highlight vague words at once</div>
+      <div class="step key">Review, edit, copy; saved in this browser</div>
+    </div>
+    <div class="side"><h3>On the server</h3>
+      <div class="step">Origin, bot and usage checks</div>
+      <div class="step">AI: three models in turn</div>
+      <div class="step key">Code: quotes, contradictions, rules, checklist, brief, questions</div>
+    </div>
+  </div>
+  <p class="small muted">Next.js 16, React 19, TypeScript, Tailwind CSS 4, Zod, Vercel. No database, no accounts.</p>
+
+  <h3>The hardest problem</h3>
+  <p>Reading a client's reply without letting the AI invent an answer. Replies are short and informal ("ya 2 rounds is fine, my wife will approve, need it by 10 January"). The AI returns one answer per question with a quote, then code takes over: the quote must be in the reply, an answer to a question that wasn't asked is dropped, putting a question off leaves it open, an answer can't overwrite a field the user typed, and codes win over words. A reply can also contradict the request ("sorry, our budget is $400" after "$600"), so the reply is compared with the request and flagged the same way.</p>
+
+  <h2 style="margin-top:18px">Testing</h2>
+  <div class="stats">
+    <div class="stat"><b>383</b><span>unit tests, run by GitHub on every push</span></div>
+    <div class="stat"><b>24</b><span>browser runs, desktop and phone, on the live site</span></div>
+    <div class="stat"><b>84%</b><span>labels matching hand labels on 15 real posts</span></div>
+    <div class="stat"><b>0</b><span>false Confirmed in 105 labels</span></div>
+  </div>
+  <ul>
+    <li>Browser tests run the whole flow with an axe accessibility scan on each screen: no WCAG A or AA violations.</li>
+    <li>A fresh clone installs, passes the tests, lints and builds with no keys.</li>
+    <li>Accuracy (19 Dec, one run, main model): 88 of 105 labels match; 98% of the AI's quotes were in the text; 2 made-up quotes caught; median 1.9 s. Read it as slightly optimistic: the 15 posts were scored once before the rules were written. The job posts are other people's writing, so only our labels and scores are in the repository.</li>
+    <li>An outside tester ran 60 live requests and 120 offline cases on 19 Dec; five findings were fixed the same day (docs/independent-audit.md in the repository).</li>
+  </ul>
+</section>
+
+<section class="page">
+  <h2>What does not work yet</h2>
+  <ul>
+    <li>English only, one request at a time.</li>
+    <li>A quote can be real and still not support its label, so every quote is shown next to its point.</li>
+    <li>Contradiction rules stay quiet when unsure, so some are missed. They cover counts, budgets, deadlines and "only" platforms. AI-suggested contradictions were left out on purpose, to avoid false alarms.</li>
+    <li>A vague word makes its whole sentence Unclear, so a separate promise in that sentence goes with it.</li>
+    <li>The default seven questions can miss the main decision of a project, such as shopping or booking.</li>
+    <li>Without the AI, everything is treated as a general project and budget choices are in dollars.</li>
+    <li>The line "Masked before sending" shows the original email on screen.</li>
+    <li>No iPhone testing, no screen reader pass by a person, no scanned PDFs or images.</li>
+    <li>Usage limits are small: 40 AI checks an hour and 100 a day per person. Past that, the rule-based result with a message.</li>
+  </ul>
+
+  <h2 style="margin-top:18px">Roadmap</h2>
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:44%">Next step</th><th style="width:30%">For whom</th><th>What it takes</th></tr>
+    <tr><td>1</td><td>Split a sentence into its separate facts, so one vague word stops taking a whole sentence with it</td><td>Freelancers</td><td>1 to 2 days</td></tr>
+    <tr><td>2</td><td>Separate fields for quantity, length and timing, so "3 articles" is not a page count</td><td>Freelancers, agencies</td><td>2 to 3 days</td></tr>
+    <tr><td>3</td><td>Choose the kind of work and the currency first</td><td>Anyone outside the US</td><td>1 day</td></tr>
+    <tr><td>4</td><td>Put choices that change the price first; merge duplicate questions</td><td>Agencies quoting fixed prices</td><td>1 to 2 days</td></tr>
+    <tr><td>5</td><td>Pick the words by hand when the AI found no task</td><td>Everyone</td><td>1 day</td></tr>
+    <tr><td>6</td><td>Save results to an account (first step that needs a database and sign-in)</td><td>Small teams</td><td>About a week</td></tr>
+  </table>
+  <p class="small muted">The order puts the fixes to wrong labels first, because every later step builds on correct labels.</p>
+
+  <h2 style="margin-top:18px">AI use</h2>
+  <p>The product uses AI models on Adaption to read requests and replies. The code and documents were written with an AI coding assistant (Claude). The 20-post study behind the accuracy figures was labelled by the author, with some help from AI.</p>
+</section>
+
+</body>
+</html>

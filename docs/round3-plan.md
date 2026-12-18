@@ -196,14 +196,14 @@ as tests. Contradictions written by someone else: not done yet.
 
 ### 7. Documentation and submission
 
-- [ ] README: Round 3, the models, the limits, accuracy measured again (and why the study posts
+- [x] README: Round 3, the models, the limits, accuracy measured again (and why the study posts
       aren't included), the Node version. Fresh clone once more.
-- [ ] New screenshots and demo GIF: the old ones will be wrong.
-- [ ] README and PDF: a table of each promise, what was delivered, where to click and the test that
+- [x] New screenshots and demo GIF: the old ones will be wrong.
+- [x] README and PDF: a table of each promise, what was delivered, where to click and the test that
       proves it; architecture and the hardest problem; testing; known limits.
-- [ ] Roadmap: what next, in what order, for whom, and what it would take.
-- [ ] MIT licence. Repository description on GitHub (Syed's yes).
-- [ ] `docs/submission/round3-form.md`: one block for each box in the form.
+- [x] Roadmap: what next, in what order, for whom, and what it would take.
+- [x] MIT licence. Repository description on GitHub (Syed's yes).
+- [x] `docs/submission/round3-form.md`: one block for each box in the form.
 
 ## Timetable (IST)
 

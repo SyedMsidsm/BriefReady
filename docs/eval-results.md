@@ -1,6 +1,15 @@
 # Accuracy on real job posts
 
-## Current version: 83% (main model `gemma-4-26b-a4b-it`)
+## Final code, 19 Dec 2026: 84%
+
+One run of `gemma-4-26b-a4b-it` on the same 15 held-out posts after all Round 3 changes: 88 of 105
+labels match (84%), 0 said Confirmed where the label said Missing, 98% of the AI's quotes were in
+the text (2 made-up quotes caught), 15 of 15 answered, median 1.9 s, slowest 3.2 s. The misses are
+mostly pages, features and deadlines marked Unclear by the app where the hand label said Confirmed.
+Post 02's budget is one of them: the study labelled it Confirmed and the app says Unclear because
+the post also gives a range next to a fixed-price request.
+
+## Earlier: 83% (main model `gemma-4-26b-a4b-it`)
 
 Measured Thu 17 Dec 2026, after the main model `deepseek-v4-flash` stopped being offered, three
 runs on the same 15 held-out posts with a 12 second limit per call:
