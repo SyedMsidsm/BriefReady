@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { limitedUntil, UNVERIFIED_PER_DAY } from "../../src/lib/ratelimit";
+import { limitedUntil, PER_PERSON_PER_HOUR, UNVERIFIED_PER_DAY } from "../../src/lib/ratelimit";
 
 /** A fake limiter: counts per prefix, and can fail the way Upstash does. */
 const redis = vi.hoisted(() => ({
@@ -43,10 +43,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test("40 an hour for a person who passed the bot check", async () => {
-  const results = await calls(41);
-  expect(results.slice(0, 40).every((r) => r === null)).toBe(true);
-  expect(results[40]).toBe(1234);
+test("an hourly limit for a person who passed the bot check", async () => {
+  const results = await calls(PER_PERSON_PER_HOUR + 1);
+  expect(results.slice(0, PER_PERSON_PER_HOUR).every((r) => r === null)).toBe(true);
+  expect(results[PER_PERSON_PER_HOUR]).toBe(1234);
 });
 
 test("100 a day for one person", async () => {
