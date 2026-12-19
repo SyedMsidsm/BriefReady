@@ -62,7 +62,7 @@ export const LEXICON = [
     question: "Is this required for launch, or optional?",
     choices: ["Required for launch", "Optional, it can come later", "Not decided yet"],
     terms: [
-      "maybe", "possibly", "probably", "eventually", "if possible", "nice[ -]to[ -]have", "should be able to",
+      "maybe", "possibly", "probably", "eventually", "if possible", "nice[ -]to[ -]have",
       "flexib(?:le|ility)",
     ],
   },

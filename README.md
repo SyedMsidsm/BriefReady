@@ -161,7 +161,7 @@ What these protections don't stop:
 
 ## Testing
 
-- 383 unit tests cover the quote checker, masking, the labelling rules, the contradiction rules,
+- 384 unit tests cover the quote checker, masking, the labelling rules, the contradiction rules,
   reading replies and codes, file reading, the usage limits, the bot check and the server route.
   GitHub runs them, lint and the build on every push.
 - 12 browser tests run the whole flow at desktop and phone width (24 runs, one of them phone only),

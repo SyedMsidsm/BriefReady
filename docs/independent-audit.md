@@ -24,8 +24,9 @@ sample of 120 short English Freelancer listings, with no iOS and no human panel.
 
 ## Not fixed: known limits and roadmap
 
-- **A vague word makes a whole sentence Unclear.** "Should be able to" took the separate promise of
-  payment at pickup with it. Next step: split a sentence into its separate facts.
+- **A vague word makes a whole sentence Unclear.** "Should be able to" is no longer treated as
+  vague, since it states a requirement (fixed 19 Dec, after this report). Other vague words still
+  take the whole sentence with them. Next step: split a sentence into its separate facts.
 - **A quote can match while the brief loses part of the meaning.** Three articles became a paragraph
   count. Quantity, length and timing need separate fields.
 - **Fast cuts in a video were read as a delivery deadline.** Pacing and urgency need telling apart.

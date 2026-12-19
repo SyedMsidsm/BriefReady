@@ -215,7 +215,7 @@ The lexicon is based on ISO/IEC/IEEE 29148 (§5.2.7, unbounded or ambiguous term
 | Speed or time | ASAP, quickly, fast, urgent, soon, quick turnaround | "What exact date do you need it live, and is that date fixed?" |
 | Performance | lightweight, fast-loading, snappy, responsive (when not about screen sizes), scalable | "Is there a target, e.g. page load under 2 seconds on mobile?" |
 | Quantity | some, a few, several, etc., and more, various | "Can you list every item you need?" |
-| Hedges | maybe, possibly, if possible, nice to have, should be able to, flexible | "Is this required for launch, or optional?" |
+| Hedges | maybe, possibly, if possible, nice to have, flexible | "Is this required for launch, or optional?" |
 
 "Responsive" is treated as clear when it appears next to mobile, desktop, screen or device.
 

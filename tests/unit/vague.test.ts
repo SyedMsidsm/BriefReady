@@ -10,7 +10,7 @@ describe("flags every term in SPEC section 7", () => {
     ["Speed or time", "ASAP, quickly, fast, urgent, soon, quick turnaround"],
     ["Performance", "lightweight, fast-loading, snappy, responsive, scalable"],
     ["Quantity", "some, a few, several, etc., and more, various"],
-    ["Hedges", "maybe, possibly, if possible, nice to have, should be able to, flexible"],
+    ["Hedges", "maybe, possibly, if possible, nice to have, flexible"],
   ])("%s", (category, list) => {
     const hits = detectVague(list);
     expect(hits.map((hit) => hit.term)).toEqual(list.split(", "));
@@ -55,4 +55,8 @@ describe("responsive", () => {
   ])("is vague otherwise: %s", (text) => {
     expect(terms(text)).toEqual(["responsive"]);
   });
+});
+
+test("'should be able to' states a requirement, so it isn't vague", () => {
+  expect(detectVague("Customers should be able to pay at pickup.")).toEqual([]);
 });
